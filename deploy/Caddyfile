@@ -1,0 +1,8 @@
+# Provide a dedicated HTTPS origin with DNS and a certificate already arranged.
+# Restrict access at the network edge. Do not enable request-body logging.
+{$CURBDASH_ORIGIN} {
+    tls {$CURBDASH_CERT} {$CURBDASH_CERT_KEY}
+    reverse_proxy 127.0.0.1:3217 {
+        header_up Host {http.request.hostport}
+    }
+}

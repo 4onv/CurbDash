@@ -1,8 +1,16 @@
+import { atlas, progress, descriptions, trail } from "./atlas.js";
+import { entrances } from "./landmarks.js";
+const locked = document.body.hasAttribute("data-restricted");
+const names = Object.fromEntries(
+  Object.entries(entrances).map(([key, value]) => [key, value.name]),
+);
+const describe = (letter) => entrances[letter].landmark;
+let resumeAt = 0;
 const $ = (selector) => document.querySelector(selector);
 const main = $("main");
 const error = $("#error");
 $("#help").onclick = () => $("dialog").showModal();
-const names = { A: "Main lobby", B: "East atrium", C: "Garden wing" };
+
 let incoming = location.hash.slice(1).toLowerCase();
 const valid = (id) => /^[a-f0-9]{32}$/.test(id);
 let session = null,
@@ -63,7 +71,11 @@ if (incoming) {
 window.addEventListener("hashchange", () => {
   if (!location.hash) return;
   if (session || busy) ignoreInvite();
-  else location.reload();
+  else {
+    incoming = location.hash.slice(1).toLowerCase();
+    history.replaceState(null, "", "/");
+    home();
+  }
 });
 
 let state,
@@ -80,16 +92,26 @@ function home(message = "") {
   <div class="way"><span>Pair privately</span><span>Match doors</span><span>Confirm arrival</span></div>
   <section class="start">
   <article><small>01 &nbsp; / &nbsp; RIDER</small><h2>I’m waiting inside</h2>
-  <button class="primary" data-op="create">Start a pickup <span>→</span></button></article>
+  <form id="create">${locked ? `<label for="pass">Single-use rider pass</label><input id="pass" type="password" placeholder="Paste your 32-character pass" required minlength="32" maxlength="32" autocomplete="off" spellcheck="false"><p>A private pass opens one room. Drivers use the invitation instead.</p>` : ""}<button class="primary" type="submit" id="start">Start a pickup <span>→</span></button></form></article>
   <article><small>02 &nbsp; / &nbsp; DRIVER · PARKED ONLY</small><h2>I’m picking up</h2>
   <form id="join"><input aria-label="Pickup code" autocomplete="off" placeholder="Link or code" maxlength="512" required value="${valid(incoming) ? incoming : ""}"><button>Join</button></form></article>
   </section>
   <div class="ownership"><b>Two people. Twenty minutes.</b> Either person can erase a verified pickup. No sign-in or tracking.</div>`;
   error.textContent = message;
   if (message) $("#announce").textContent = message;
+  $("#create").onsubmit = (e) => {
+    e.preventDefault();
+    const pass = $("#pass")?.value.trim().toLowerCase();
+    if (locked && !valid(pass)) {
+      error.textContent = "Enter the 32 characters from your rider pass.";
+      $("#pass").focus();
+      return;
+    }
+    send("create", { pass });
+  };
   $("#join").onsubmit = (e) => {
     e.preventDefault();
-    const id = $("input")
+    const id = $("#join input")
       .value.split("#")
       .at(-1)
       .replace(/\s/g, "")
@@ -106,8 +128,8 @@ function home(message = "") {
       "beforeend",
       '<p class="invite-note">Join the fictional Pineview pickup as the driver. Use only while parked.</p><button data-op="cancelInvite">Back to start</button>',
     );
-    $("input").focus();
-    $("input").select();
+    $("#join input").focus();
+    $("#join input").select();
     if (!valid(incoming))
       error.textContent =
         "This invitation is incomplete. Ask for another link.";
@@ -120,6 +142,10 @@ function render() {
   const driver = role === "driver";
   const s = state || {};
   const doors = s.doors || {};
+  const unavailable = s.unavailable || [];
+  const closure =
+    s.events?.at(-1)?.event === "closed" ? s.events.at(-1).door : null;
+  const suspended = unavailable.length === Object.keys(entrances).length;
   const a = doors.rider,
     b = doors.driver;
   const mismatch = a && b && a !== b;
@@ -135,8 +161,18 @@ function render() {
     op = "",
     label = "";
   if (stale) {
-    title = state || failed ? "Connection lost" : "Connecting…";
-    detail = "Pickup status unavailable. Check with each other directly.";
+    title =
+      Date.now() < resumeAt
+        ? "Updates paused"
+        : state || failed
+          ? "Connection lost"
+          : "Connecting…";
+    detail =
+      Date.now() < resumeAt
+        ? "The request limit was reached. Retrying automatically."
+        : driver
+          ? "Pickup status unavailable. Stay parked and check directly."
+          : "Pickup status unavailable. Wait inside and check with your driver when parked.";
   } else if (done) {
     title = "Pickup complete";
     detail =
@@ -162,17 +198,25 @@ function render() {
     title = driver ? "Rider disconnected" : "Driver disconnected";
     detail =
       "Arrival unconfirmed. Wait for both screens to reconnect. Check directly only when the driver is parked.";
+  } else if (suspended) {
+    title = "All entrances closed";
+    detail = driver
+      ? "Stay parked. Check directly with the rider."
+      : "Wait inside. Check directly with your driver when parked.";
+  } else if (closure) {
+    title = unavailable.includes(closure)
+      ? "Entrance " + closure + " closed"
+      : "Choose again";
+    detail =
+      "Previous selection cleared. " +
+      (driver
+        ? "Choose another open entrance while parked."
+        : "Wait inside and choose an open entrance.");
   } else if (mismatch) {
     title = "Different entrances";
-    detail =
-      "Rider chose " +
-      a +
-      " · Driver chose " +
-      b +
-      ". " +
-      (driver
-        ? "Check the rider’s door before changing your selection."
-        : "Wait inside. Your driver can match your door when parked.");
+    detail = driver
+      ? "Check the rider’s door before switching."
+      : "Wait inside. Your parked driver can switch doors.";
   } else if (!matched) {
     title = doors[role]
       ? "Waiting for " + (driver ? "rider" : "driver")
@@ -222,16 +266,21 @@ function render() {
   }
   const key = [
     stale,
+    Date.now() < resumeAt,
     failed,
     s.version,
     s.online,
     s.delivered,
     role,
     restricted,
+    unavailable.join(""),
     expiredLink,
   ].join(":");
   if (key !== previous) {
     previous = key;
+    const digits = $("#digits")?.value;
+    const samePrompt =
+      !!digits && waitForPin && $("#digits").dataset.rev === String(s.version);
     const focus = document.activeElement.id;
     const focused = main.contains(document.activeElement);
     const privacy = $("#privacy")?.open ?? false;
@@ -250,14 +299,21 @@ function render() {
           : s.paired
             ? "Peer offline"
             : "Pairing";
-    main.innerHTML = `<section class="trip">
+    const mismatchView = !blocked && mismatch && !done;
+    const route = (side, letter) =>
+      `<div class="stop ${side}"><b>${letter}</b><div><small>${side}</small><span>${describe(letter)}</span></div></div>`;
+    const dock = op || (driver && mismatchView);
+    main.innerHTML = `<section class="trip ${s.paired && !stale ? "paired" : ""} ${driver ? "driving" : "riding"} ${dock ? "hasAction" : ""}">
     <div class="bar"><div><small>PINEVIEW CANCER CENTRE</small><h2>${driver ? "Driver" : "Rider"} pickup</h2></div><div class="connection"><b>${connected}</b><span id="time"></span></div></div>
-    ${driver ? '<p class="parkOnly">Parked use only · Put your phone away before moving.</p>' : ""}
+    ${driver ? '<p class="parkOnly">Parked only · Put phone away to drive.</p>' : ""}
     ${!stale && !restricted ? progress(s, matched) : ""}
+    ${!stale && !restricted && unavailable.length && !suspended && !unavailable.includes(closure) ? `<p class="closure">Out of service · ${unavailable.map((x) => x + " " + names[x]).join(" / ")}</p>` : ""}
     <div class="spread ${restricted || stale ? "compact" : ""}">
     <div class="controls">
     <article class="signal ${stale || (!done && (mismatch || (s.paired && !s.online))) ? "warn" : done || s.stage !== "waiting" ? "good" : ""}">
-    <div class="message"><h1 tabindex="-1" id="status">${title}</h1><p>${detail}</p></div>
+    <div class="message"><h1 tabindex="-1" id="status">${title}</h1>
+    ${mismatchView ? `<div class="compare">${route("rider", a)}<i aria-hidden="true">≠</i>${route("driver", b)}</div>` : ""}
+    <p>${detail}</p></div>
     ${!stale && reason && s.online ? `<p class="reason">${reason}. Confirm parking again.</p>` : ""}
     ${
       !stale && s.invite
@@ -265,11 +321,13 @@ function render() {
     <details><summary id="showCode">Use a code instead</summary><b id="code">${s.invite}</b></details>`
         : ""
     }
-    ${waitForPin ? `<form id="verify"><input aria-label="Driver pairing number" id="digits" inputmode="numeric" pattern="[0-9]{6}" autocomplete="off" required maxlength="6" placeholder="6 digits"><button class="primary">Verify driver</button></form><p role="alert" id="pinError"></p>` : ""}
+    ${waitForPin ? `<form id="verify"><input aria-label="Driver pairing number" id="digits" data-rev="${s.version}" inputmode="numeric" pattern="[0-9]{6}" autocomplete="off" required maxlength="6" placeholder="6 digits"><button class="primary">Verify driver</button></form><p role="alert" id="pinError"></p>` : ""}
     ${restricted && !stale ? `<b id="pin">${s.challenge}</b>` : ""}
     ${!stale && !s.paired && !restricted ? `<div class="renew"><span id="linkClock"></span><button data-op="rotate" id="rotate">${waitForPin ? "Reject & replace" : expiredLink ? "New invitation" : "Replace link"}</button></div>` : ""}
-    ${!stale && driver && s.online && mismatch ? `<button class="primary" id="match" data-op="door" data-door="${peer}">Switch to ${peer} · ${names[peer]}</button>` : ""}
+    ${dock ? `<div class="actionDock"><small>${driver ? "Parked use only" : "Rider · " + names[a]}</small>` : ""}
+    ${driver && mismatchView ? `<button class="primary" id="match" data-op="door" data-door="${peer}">Switch to ${peer} · ${names[peer]}</button>` : ""}
     ${op ? `<button class="primary" id="${op === "finish" ? "finish" : "action"}" data-op="${op}">${label}</button>` : ""}
+    ${dock ? "</div>" : ""}
     ${!blocked && !done && s.stage !== "waiting" ? '<div class="count"><p id="fresh"></p><button id="reset" data-op="reset">Cancel arrival</button></div>' : ""}
     ${
       stale
@@ -282,7 +340,7 @@ function render() {
                 " · " +
                 name +
                 " · " +
-                stops[letter][2] +
+                describe(letter) +
                 "</li>",
             )
             .join("") +
@@ -297,7 +355,7 @@ function render() {
     ${Object.entries(names)
       .map(
         ([letter, name]) =>
-          `<button id="door${letter}" data-op="door" data-door="${letter}" aria-pressed="${doors[role] === letter}"><strong>${letter}</strong><div>${name}<small>${stops[letter][2]}</small></div><span>${peer === letter ? (driver ? "Rider" : "Driver") : ""}${doors[role] === letter ? " ✓" : ""}</span></button>`,
+          `<button id="door${letter}" ${unavailable.includes(letter) ? "disabled" : ""} data-op="door" data-door="${letter}" aria-pressed="${doors[role] === letter}"><strong>${letter}</strong><div>${name}<small>${describe(letter)}</small></div><span>${unavailable.includes(letter) ? "Closed" : peer === letter ? (driver ? "Rider" : "Driver") : ""}${doors[role] === letter ? " ✓" : ""}</span></button>`,
       )
       .join("")}
     <p>${driver ? "Use only while parked. " : ""}Changing doors clears arrival.</p></div>`
@@ -306,7 +364,7 @@ function render() {
     <aside>${
       stale || restricted
         ? ""
-        : `<figure><div class="atlasHead"><b>Pickup loop</b><small>PINEVIEW / 01</small></div>${atlas(doors, role, !done && !waitForPin)}<figcaption>${done || waitForPin ? "Fictional map" : "Select A, B or C on the map"} · No live tracking</figcaption></figure>
+        : `<figure><div class="atlasHead"><b>Pickup loop</b><small>PINEVIEW / 01</small></div>${atlas(doors, role, !done && !waitForPin, unavailable)}<figcaption>${done || waitForPin ? "Fictional map" : "Select A, B or C on the map"} · No live tracking</figcaption></figure>
     <details id="history" ${expanded ? "open" : ""}><summary id="log">Pickup timeline</summary><ol>${trail(s.events)}</ol></details>
     <details id="privacy" ${privacy ? "open" : ""}><summary id="policy">Access & deletion</summary><p>The rider controls invitations. Both verified participants can end the room and erase the shared timeline. The server stores doors, roles and times until expiry. Your browser stores the access key for this tab. Closing the tab can lose access.</p>
     ${!driver && s.paired && !done ? '<button data-op="rotate" id="replace">Remove driver & replace link</button>' : ""}</details>`
@@ -319,8 +377,20 @@ function render() {
         e.preventDefault();
         send("approve", { pin: $("#digits").value });
       };
-    $("#announce").textContent = title + ". " + detail;
-    if (focus === "action" && !$("#action")) $("#status").focus();
+    if (samePrompt) $("#digits").value = digits;
+    $("#announce").textContent =
+      title +
+      ". " +
+      (mismatchView ? "Rider " + a + ", driver " + b + ". " : "") +
+      detail +
+      (unavailable.length && !stale
+        ? " Closed: " + unavailable.join(", ")
+        : "");
+    if (
+      (focus === "action" && !$("#action")) ||
+      document.getElementById(focus)?.disabled
+    )
+      $("#status").focus();
     else if (focused) {
       const target = document.getElementById(focus);
       if (target) target.focus({ preventScroll: true });
@@ -332,9 +402,12 @@ function render() {
     const sec = Math.max(0, Math.ceil((ms - elapsed) / 1000));
     return Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0");
   };
-  $("#time").textContent = stale
-    ? "Retrying…"
-    : (restricted ? "Code " : "Room ") + clock(s.remaining) + " left";
+  $("#time").textContent =
+    Date.now() < resumeAt
+      ? "Retry in " + Math.ceil((resumeAt - Date.now()) / 1000) + "s"
+      : stale
+        ? "Retrying…"
+        : (restricted ? "Code " : "Room ") + clock(s.remaining) + " left";
   if ($("#linkClock"))
     $("#linkClock").textContent = expiredLink
       ? "Link closed"
@@ -355,6 +428,11 @@ function leave(message) {
   home(message);
 }
 async function send(action, extra = {}) {
+  if (Date.now() < resumeAt) {
+    if (action !== "poll")
+      error.textContent = "Please wait for the request limit to reset.";
+    return;
+  }
   if (busy) {
     if (action !== "poll" && session && !pending)
       pending = { action, extra, version: state?.version, key: session.key };
@@ -374,9 +452,12 @@ async function send(action, extra = {}) {
   const opening = action === "create" || action === "join";
   if (
     opening &&
-    (!starting || starting.action !== action || starting.id !== extra.id)
+    (!starting ||
+      starting.action !== action ||
+      starting.id !== extra.id ||
+      starting.pass !== extra.pass)
   ) {
-    starting = { action, id: extra.id, key: randomHex(32) };
+    starting = { action, id: extra.id, pass: extra.pass, key: randomHex(32) };
     keep({ opening: starting, until: Date.now() + 60000 });
   }
   const payload = opening
@@ -394,6 +475,7 @@ async function send(action, extra = {}) {
     const post = () =>
       fetch("/room", {
         method: "POST",
+        credentials: "omit",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
         signal: AbortSignal.timeout(2800),
@@ -411,13 +493,36 @@ async function send(action, extra = {}) {
       response = await post();
     }
     if (session !== original) return;
-    if (response.status === 429) {
-      offline = true;
+    if (response.status === 401) {
+      forget();
+      starting = null;
       error.textContent =
-        "Too many requests. Pause for one minute and try again.";
+        "Pass already used, missing or expired. Use a fresh rider pass.";
+      if ($("#pass")) {
+        $("#pass").value = "";
+        $("#pass").focus();
+      }
       return;
     }
-    if (response.status === 410 || response.status === 403) {
+    if ([403, 421].includes(response.status)) {
+      offline = true;
+      error.textContent =
+        "This address is not allowed. Check the pickup site address.";
+      return;
+    }
+    if (response.status === 429) {
+      resumeAt =
+        Date.now() +
+        Math.max(1, Number(response.headers.get("Retry-After")) || 60) * 1000;
+      offline = true;
+      error.textContent = session
+        ? "Updates paused by the server."
+        : "Please wait " +
+          Math.ceil((resumeAt - Date.now()) / 1000) +
+          " seconds before trying again.";
+      return;
+    }
+    if (response.status === 410) {
       if (!session) forget();
       if (session)
         leave(
@@ -438,9 +543,11 @@ async function send(action, extra = {}) {
     }
     if (response.status === 409) {
       error.textContent = session
-        ? "Pickup changed. Check the latest status."
+        ? "Pickup changed. Your action was not applied. Check the latest status."
         : "This driver code has already been used.";
       if (session) {
+        error.tabIndex = -1;
+        error.focus();
         offline = true;
         setTimeout(check, 0);
       }
@@ -459,7 +566,7 @@ async function send(action, extra = {}) {
       starting = null;
       state = data;
       last = start;
-      offline = !navigator.onLine;
+      offline = !navigator.onLine || document.hidden;
       incoming = "";
       deadline = start + (data.recoveryFor ?? data.remaining);
       keep({ ...session, until: deadline });
@@ -479,7 +586,7 @@ async function send(action, extra = {}) {
       }
       state = data;
       last = start;
-      offline = !navigator.onLine;
+      offline = !navigator.onLine || document.hidden;
     }
   } catch {
     if (original !== session) return;
@@ -610,7 +717,7 @@ window.onoffline = () => {
 };
 window.ononline = () => session && send("poll");
 function check() {
-  if (!session) return;
+  if (!session || document.hidden) return;
   if (offline && deadline && Date.now() >= deadline && !busy) {
     leave(
       "Local access expired. The server enforces the pickup deadline independently.",
@@ -630,6 +737,17 @@ function check() {
 }
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) check();
+  else if (session) {
+    // Do not renew presence for an unattended, hidden tab.
+    offline = true;
+    render();
+  }
+});
+window.addEventListener("pageshow", (event) => {
+  if (event.persisted && session) {
+    offline = true;
+    check();
+  }
 });
 setInterval(check, 1000);
 if (session) check();
@@ -637,7 +755,7 @@ else {
   home();
   if (resume) {
     starting = resume;
-    send(resume.action, { id: resume.id });
+    send(resume.action, { id: resume.id, pass: resume.pass });
   }
 }
 

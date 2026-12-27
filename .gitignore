@@ -6,3 +6,7 @@ home*.png
 __pycache__/
 .DS_Store
 *.sqlite*
+*.private
+*.pem
+*.key
+*.lock

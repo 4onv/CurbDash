@@ -8,6 +8,8 @@
   "scripts": {
     "start": "node server.js",
     "stress": "node stress.js",
-    "test": "node --test"
+    "test": "node --test",
+    "verify": "python3 -u verify.py",
+    "soak": "node soak.js"
   }
 }

@@ -1107,3 +1107,459 @@ footer {
     font-size: 16px;
   }
 }
+/* Route board. The live map and comparison read as a single stop guide. */
+#create label {
+  display: block;
+  font-weight: 700;
+}
+#create p {
+  font-size: 0.84rem;
+  margin: 8px 0 16px;
+}
+#pass {
+  text-transform: none;
+  margin-top: 6px;
+}
+.compare,
+.stop {
+  display: flex;
+  align-items: center;
+}
+.compare {
+  justify-content: space-between;
+  gap: 10px;
+  margin: 16px 0;
+  padding: 12px 0;
+  border-block: 1px solid #b1c1c6;
+}
+.compare i {
+  font: 600 1.45rem/1 system-ui;
+  color: #476375;
+}
+.stop {
+  gap: 10px;
+}
+.stop b {
+  display: grid;
+  place-content: center;
+  color: white;
+  background: #ae390c;
+  width: 48px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  font-size: 1.35rem;
+  flex-shrink: 0;
+}
+.stop.driver b {
+  background: #174e9c;
+}
+.stop small {
+  font:
+    700 0.77rem/1.4 ui-monospace,
+    monospace;
+  text-transform: uppercase;
+  display: block;
+}
+.stop span {
+  font-size: 0.96rem;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.trip.paired .signal {
+  border: 0;
+  padding: 0 0 20px;
+  background: transparent;
+  border-bottom: 2px solid var(--ink);
+}
+.paired .signal h1 {
+  font-size: clamp(1.8rem, 3.4vw, 2.42rem);
+  line-height: 1.04;
+}
+.paired .message p {
+  max-width: 46ch;
+}
+.choices button:disabled {
+  color: #495966;
+  background: #e2e4df;
+  cursor: not-allowed;
+}
+.choices button:disabled strong {
+  background: #606c74;
+}
+.choices button[aria-pressed="true"] {
+  border-color: #ae390c;
+  box-shadow: inset 0 0 0 1px #ae390c;
+}
+.driving .choices button[aria-pressed="true"] {
+  background: #e7effb;
+  border-color: #174e9c;
+  box-shadow: inset 0 0 0 1px #174e9c;
+}
+.driving .choices button[aria-pressed="true"] strong {
+  background: #174e9c;
+}
+.actionDock small {
+  display: none;
+}
+.closure {
+  color: #7a2f04;
+  font-weight: 700;
+  margin-bottom: 12px;
+  border-left: 4px solid var(--accent);
+  padding: 5px 12px;
+  background: #fff1da;
+}
+.trip .parkOnly {
+  background: var(--ink);
+  padding: 6px 14px;
+  letter-spacing: 0.01em;
+}
+.atlas .mapPin text {
+  font-size: 32px;
+}
+.atlas .mapPin text[y="51"] {
+  font-size: 23px;
+}
+.atlasHead {
+  padding: 9px 16px;
+}
+@media (max-width: 1000px) {
+  .compare {
+    gap: 5px;
+  }
+  .stop {
+    gap: 6px;
+  }
+  .stop b {
+    width: 40px;
+  }
+  .stop span {
+    font-size: 0.86rem;
+  }
+}
+@media (max-width: 800px) {
+  body:has(.trip) header {
+    height: 56px;
+  }
+  .trip .bar {
+    margin: 7px 0 10px;
+  }
+  .trip .bar small {
+    display: none;
+  }
+  .trip .bar h2 {
+    font-size: 1.17rem;
+  }
+  .trip .connection {
+    line-height: 1.2;
+  }
+  .trip .parkOnly {
+    font-size: 0.77rem;
+    margin-bottom: 8px;
+  }
+  .steps {
+    margin-bottom: 12px;
+  }
+  .steps b {
+    width: 24px;
+    line-height: 24px;
+    outline-width: 3px;
+    font-size: 0.76rem;
+  }
+  .steps li:not(:last-child)::after {
+    height: 3px;
+    top: 10px;
+  }
+  .steps li {
+    gap: 2px;
+  }
+  .trip.paired .spread {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+  .paired .controls,
+  .paired aside {
+    display: contents;
+  }
+  .paired .choices {
+    order: 1;
+    margin-top: 7px;
+  }
+  .paired #history,
+  .paired #privacy {
+    order: 2;
+  }
+  .paired .signal h1 {
+    font-size: clamp(1.48rem, 6.8vw, 2rem);
+    margin-bottom: 6px;
+  }
+  .paired .message p {
+    font-size: 0.86rem;
+    line-height: 1.38;
+  }
+  .trip.paired .signal {
+    border: 0;
+    padding: 0;
+  }
+  .paired figure {
+    margin-top: 12px;
+  }
+  .paired figcaption {
+    margin: 5px 0;
+    font-size: 0.76rem;
+  }
+  .atlasHead {
+    font-size: 0.86rem;
+    padding: 6px 12px;
+  }
+  .atlasHead small {
+    font-size: 0.65rem;
+  }
+  .compare {
+    margin: 8px 0;
+    padding: 8px 0;
+  }
+  .stop small {
+    font-size: 0.67rem;
+  }
+  .stop span {
+    font-size: clamp(0.73rem, 3.6vw, 0.94rem);
+    display: block;
+  }
+  .stop b {
+    width: 36px;
+    font-size: 1.14rem;
+  }
+  .paired .choices button {
+    min-height: 54px;
+    padding: 6px 12px;
+  }
+  .paired .choices h2 {
+    font-size: 1rem;
+  }
+  .paired .count button {
+    margin-top: 5px;
+  }
+  #history ol {
+    overflow: visible;
+    max-height: none;
+  }
+  .parkOnly {
+    line-height: 1.28;
+  }
+}
+@media (max-width: 800px) and (min-height: 530px) {
+  .actionDock {
+    position: fixed;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    background: var(--ink);
+    padding: 7px max(4%, env(safe-area-inset-left))
+      calc(10px + env(safe-area-inset-bottom));
+    z-index: 5;
+    box-shadow: 0 -3px 12px #11253725;
+  }
+  .actionDock small {
+    display: block;
+    text-align: center;
+    color: white;
+    font-size: 0.72rem;
+    letter-spacing: 0.045em;
+  }
+  .actionDock button.primary {
+    display: flex;
+    margin: 5px auto 0;
+    max-width: 530px;
+    min-height: 50px;
+    background: white;
+    color: var(--ink);
+    border-radius: 6px;
+  }
+  .actionDock button:focus-visible {
+    outline-color: #ffc478;
+  }
+  body:has(.hasAction) {
+    padding-bottom: calc(128px + env(safe-area-inset-bottom));
+  }
+  html:has(.hasAction) {
+    scroll-padding-bottom: calc(128px + env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 355px) {
+  .stop {
+    gap: 4px;
+  }
+  .stop b {
+    width: 30px;
+  }
+  .trip .bar h2 {
+    font-size: 1.04rem;
+  }
+  .connection b {
+    font-size: 0.75rem;
+  }
+}
+@media (forced-colors: active) {
+  .mapPin:focus-visible .target {
+    stroke: Highlight;
+  }
+  .mapPin circle,
+  .mapPin rect {
+    stroke: ButtonText;
+  }
+  .mapPin text {
+    fill: ButtonText;
+  }
+  button[aria-pressed="true"] {
+    outline: 2px solid Highlight;
+  }
+}
+.way[hidden] {
+  display: none;
+}
+@media (max-width: 800px) and (max-height: 710px) {
+  body:has(.trip) header {
+    height: 47px;
+  }
+  body:has(.trip) header img {
+    width: 126px;
+    height: 42px;
+  }
+  .trip .parkOnly {
+    padding: 5px 4px;
+  }
+  .trip .bar {
+    margin: 4px 0 6px;
+  }
+  .paired .atlasHead {
+    display: none;
+  }
+  .paired .steps {
+    border-block: 1px solid #c5d3df;
+    padding: 5px 0;
+    margin-bottom: 7px;
+  }
+  .paired .steps b,
+  .paired .steps li::after {
+    display: none;
+  }
+  .paired .steps [aria-current] {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .paired .steps .passed {
+    color: #126658;
+  }
+  .paired .compare {
+    padding: 5px 0;
+    margin: 5px 0;
+  }
+  .paired figure {
+    margin-top: 7px;
+  }
+  .paired .atlas {
+    max-width: clamp(285px, calc(170dvh - 665px), 530px);
+    margin-inline: auto;
+  }
+}
+@media (max-width: 800px) and (max-height: 590px) {
+  .hasAction.driving .parkOnly {
+    display: none;
+  }
+  .hasAction.driving .actionDock small::after {
+    content: " · Put phone away to drive";
+  }
+}
+@media (max-height: 529px) {
+  .trip.hasAction.driving .parkOnly {
+    display: block;
+  }
+}
+/* Short landscape screens keep the decision and diagram on one line. */
+@media (min-width: 650px) and (max-height: 529px) {
+  body:has(.paired) {
+    max-width: 1060px;
+  }
+  body:has(.paired) header {
+    height: 44px;
+  }
+  body:has(.paired) header img {
+    width: 126px;
+    height: 42px;
+  }
+  body:has(.paired) #help {
+    font-size: 0.84rem;
+    padding: 5px 0;
+    min-height: 43px;
+  }
+  .paired .network,
+  .paired .bar small,
+  .paired .steps,
+  .paired .atlasHead {
+    display: none;
+  }
+  .paired .bar {
+    margin: 4px 0;
+  }
+  .paired .bar h2 {
+    font-size: 1.1rem;
+  }
+  .paired .connection {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .paired .connection b,
+  .paired .connection span {
+    font-size: 0.8rem;
+  }
+  .trip.paired .spread {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(285px, 1fr);
+    gap: 15px;
+  }
+  .paired .controls,
+  .paired aside {
+    display: block;
+  }
+  .paired .atlas {
+    max-width: min(100%, max(285px, calc(170dvh - 235px)));
+  }
+  .paired .message h1 {
+    font-size: 1.48rem;
+    margin-bottom: 7px;
+  }
+  .paired .message p,
+  .paired .parkOnly {
+    font-size: 0.84rem;
+  }
+  .trip.paired .parkOnly {
+    margin-bottom: 9px;
+    padding: 4px;
+  }
+  .paired figure {
+    margin-top: 0;
+  }
+  .paired .compare {
+    margin: 8px 0;
+    padding: 6px 0;
+  }
+  .paired .stop b {
+    width: 30px;
+  }
+  .paired .stop span {
+    display: block;
+    font-size: 0.76rem;
+  }
+  .paired .compare i {
+    font-size: 1rem;
+  }
+  .paired .actionDock button {
+    min-height: 46px;
+    padding: 9px 8px;
+    margin-top: 8px;
+  }
+}

@@ -1,3 +1,5 @@
+import { schema, digestPass, admission } from "./venue.js";
+import { entrances } from "./public/landmarks.js";
 import { DatabaseSync } from "node:sqlite";
 import { randomBytes, randomInt, createHash } from "node:crypto";
 
@@ -41,8 +43,15 @@ function invalidate(r, t, reason) {
 
 // One writer. Presence is deliberately ephemeral. Every decision that changes
 // the pickup, its command ledger or its event trail commits in one transaction.
-export function openRooms(file, now = Date.now) {
+export function openRooms(file, now = Date.now, { requirePass = false } = {}) {
   const db = new DatabaseSync(file);
+  try {
+    schema(db);
+    admission(db, requirePass);
+  } catch (err) {
+    db.close();
+    throw err;
+  }
   db.exec(`PRAGMA secure_delete=ON;
  PRAGMA journal_mode=DELETE;
  PRAGMA synchronous=FULL;
@@ -64,8 +73,13 @@ export function openRooms(file, now = Date.now) {
   const save = query("UPDATE rooms SET state=? WHERE id=?");
   const insert = query("INSERT INTO rooms VALUES(?,?,?,?)");
   const count = query("SELECT count(*) AS n FROM rooms");
+  const closures = query("SELECT door FROM closures ORDER BY door");
+  const retire = query("DELETE FROM passes WHERE expires<=?");
+  const redeem = query("DELETE FROM passes WHERE digest=? AND expires>?");
   const presence = new Map();
+  let afterCommit;
   function atomic(fn) {
+    afterCommit = null;
     db.exec("BEGIN IMMEDIATE");
     try {
       const value = fn();
@@ -73,7 +87,11 @@ export function openRooms(file, now = Date.now) {
       return value;
     } catch (e) {
       db.exec("ROLLBACK");
+      afterCommit = null;
       throw e;
+    } finally {
+      afterCommit?.();
+      afterCommit = null;
     }
   }
   // A consumed challenge has a shorter lifetime than the enclosing room.
@@ -86,6 +104,7 @@ export function openRooms(file, now = Date.now) {
   function sweep() {
     const t = now();
     prune.run(t);
+    retire.run(t);
     for (const { id, state } of pendingExpiry.all(t, t)) {
       const room = JSON.parse(state);
       if (room.pending) {
@@ -118,10 +137,16 @@ export function openRooms(file, now = Date.now) {
     const t = now();
     let id = input.id;
     if (action === "create") {
-      sweep();
+      prune.run(t);
       id = lookup.get(digest)?.id;
       if (!id) {
         if (count.get().n >= 500) return failure(503, "capacity");
+        if (
+          requirePass &&
+          (!hex(input.pass, 32) ||
+            !redeem.run(digestPass(input.pass), t).changes)
+        )
+          return failure(401, "pass");
         id = randomBytes(16).toString("hex");
         const room = {
           rider: digest,
@@ -150,7 +175,7 @@ export function openRooms(file, now = Date.now) {
     const r = JSON.parse(row.state);
     if (t >= r.until) {
       remove.run(id);
-      presence.delete(id);
+      afterCommit = () => presence.delete(id);
       return gone;
     }
     // A claimed link is only a request. Until verification it grants no
@@ -193,6 +218,7 @@ export function openRooms(file, now = Date.now) {
     const role =
       digest === r.rider ? "rider" : digest === r.driver ? "driver" : null;
     if (!role) return gone;
+    const closed = closures.all().map((row) => row.door);
     const peer = role === "rider" ? "driver" : "rider";
     const p = { ...presence.get(id), until: r.until };
     const alive = (side) =>
@@ -228,7 +254,7 @@ export function openRooms(file, now = Date.now) {
         if (version !== r.v) return conflict;
         if (action === "end") {
           remove.run(id);
-          presence.delete(id);
+          afterCommit = () => presence.delete(id);
           return { status: 200, data: { closed: true } };
         }
         if (r.stage === "done") return conflict;
@@ -247,7 +273,9 @@ export function openRooms(file, now = Date.now) {
           change(r, t, "rider", "rotated");
         } else if (
           action === "door" &&
-          ["A", "B", "C"].includes(door) &&
+          typeof door === "string" &&
+          Object.hasOwn(entrances, door) &&
+          !closed.includes(door) &&
           door !== r.doors[role]
         ) {
           r.doors[role] = door;
@@ -282,13 +310,14 @@ export function openRooms(file, now = Date.now) {
     )
       p[role] = t;
     p.until = r.until;
-    presence.set(id, p);
+    afterCommit = () => presence.set(id, p);
     return {
       status: 200,
       data: {
         id,
         role,
         doors: r.doors,
+        unavailable: r.stage === "done" ? [] : closed,
         stage: r.stage,
         version: r.v,
         paired: !!r.driver,

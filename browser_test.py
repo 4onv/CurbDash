@@ -118,7 +118,7 @@ with sync_playwright() as pw:
     cached = driver.evaluate("""async()=> (await Promise.all((await caches.keys()).map(
         async name=>(await (await caches.open(name)).keys()).map(req=>new URL(req.url).pathname)
     ))).flat()""")
-    assert sorted(cached)==sorted(["/","/style.css","/app.js","/atlas.js","/winter.svg","/header.png"])
+    assert sorted(cached)==sorted(["/","/style.css","/app.js","/atlas.js","/landmarks.js","/winter.svg","/header.png"])
     title(rider, "Driver disconnected")
     driver.context.set_offline(False)
     title(rider, "Wait inside")

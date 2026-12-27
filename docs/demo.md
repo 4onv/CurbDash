@@ -6,7 +6,7 @@ An oncology visit ends on a snowy afternoon. A rider is waiting beside the lobby
 
 CurbDash gives each person an independent entrance choice on an illustrated campus. When their doors differ, the app names the mismatch and withholds parking confirmation. Once the doors match, a parked driver can report arrival. The driver sees when the rider’s device receives the update and, separately, when the rider chooses to head out. A door change or an expired connection clears the signal.
 
-Each pickup has a short-lived room with two role credentials. SQLite transactions preserve the shared timeline and prevent concurrent decisions from silently overriding each other. After a restart the doors survive, but parking needs a fresh confirmation.
+A private venue can issue single-use passes. Each pickup has a short-lived room with two role credentials. If a door closes for snow clearance, the operator can cancel affected arrivals without disturbing people waiting elsewhere. SQLite transactions preserve the shared timeline and prevent concurrent decisions from silently overriding each other. After a restart the doors survive, but parking needs a fresh confirmation.
 
 The demonstration uses a fictional cancer centre. It collects no GPS position or clinical details. Its goal is to reduce uncertainty around a winter pickup. Whether it reduces actual time outdoors remains a question for future research.
 
@@ -31,14 +31,15 @@ The demonstration uses a fictional cancer centre. It collects no GPS position or
 
 | Time | What happens in the recording |
 | --- | --- |
-| 0–18 s | A rider opens a room. A parked driver joins by link. The rider verifies the number. Use a trusted call in practice. |
-| 18–35 s | The rider chooses the clock tower at A. The driver chooses the canopy at B. Parking stays blocked until the driver corrects the selection. |
-| 35–41 s | A parking report reaches the rider’s device. The driver can see the receipt before the rider has responded. |
-| 41–59 s | The driver browser goes offline. A static landmark guide remains. Watch the rider’s arrival signal expire and stay cleared on reconnection. |
-| 59–75 s | The driver reconfirms, the rider responds and the driver opens the event timeline. |
-| 75–90 s | The rider confirms the fictional meeting. The driver opens the privacy details. The rider deletes the shared history and both windows return home. |
+| 0–18 s | A rider redeems a single-use pass. A parked driver opens the invitation. The rider checks six digits, masked in the video. |
+| 18–34 s | A is the clock tower and B is the canopy. The mismatch blocks parking. The parked driver selects A. |
+| 34–40 s | The driver confirms parking. Device delivery and a human response are separate. |
+| 40–56 s | The operator closes A. Both screens lose the arrival. Both people select C and the driver reports parking again. |
+| 56–67 s | The Node process is terminated and restarted. SQLite restores the closure and choices. The parking report stays cleared. |
+| 67–80 s | The driver reconfirms. The rider responds. The driver opens the timeline. |
+| 80–90 s | The rider confirms the fictional meeting and deletes the room for both people. |
 
-The silent recording pairs two actual Chromium contexts in real time. Playwright controls the interface, transfers the invitation and number, accepts browser confirmation dialogs and simulates a network outage. The pairing details are masked for the recording. The call and physical reunion are simulated. This is a local demonstration, not footage of people receiving care.
+The silent recording pairs two actual Chromium contexts. Playwright performs the inputs, transfers credentials, masks the pairing details and accepts confirmation dialogs. The local venue command, process termination, SQLite recovery and UI responses are real. The call, snow clearing and physical meeting are fictional. Follow the [operator guide](../deploy/README.md) to repeat the scenario.
 
 ## Design notes
 

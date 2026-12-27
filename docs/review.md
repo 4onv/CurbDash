@@ -1,3 +1,17 @@
+# Venue and coordination review against 798fac0
+
+The earlier mismatch screen placed a large warning before the choices and buried the map on mobile. It also used the rider's accent colour on the driver's selected row even when the map used blue. The new map comes before the list on phones. Its clock tower, canopy and pine courtyard are drawn in the repository. The two roles have consistent text, letter and colour cues. The next action stays visible in portrait, with bottom scroll space for keyboard focus. Short landscape screens use a side-by-side layout.
+
+The restricted rehearsal exposed two problems the ordinary demo missed. The driver form initially read the new rider-pass field instead of the invitation. The input is now scoped to the correct form. A second pickup also exposed a stale deletion attempt just as the other participant changed their selection. A stale mutation is rejected and the error receives focus. The browser test waits for both decisions before deleting. It also confirms that the new room receives no previous events.
+
+## Backend changes
+
+- Creation on a controlled venue requires a one-use capability. A simultaneous 32-way claim must have exactly one winner. A failed database insertion must leave the pass usable.
+- The operator can close a door during a pickup. A forced fault partway through the transaction must leave both the venue flag and all affected room states unchanged. Other rooms and completed history are tested separately.
+- A restarted service cannot silently switch a private database back to anonymous mode. The launcher checks host, origin, byte size and source limits. Throttle windows are in memory and can reset on restart. A local operator with disk access is fully trusted.
+- A repeated-pickup test checks role isolation, terminal cleanup and database integrity across 100 cycles. The separate timed soak uses real clock intervals, HTTP clients and process termination. See [results](engineering.md#evidence).
+- Permanent personal history and exports were deliberately excluded. A door plus a timestamp could identify a visit even without a name. The 20-minute limit, explicit deletion and public static landmark list serve different needs.
+
 # Competition review against 40806e7
 
 A separate reviewer inspected the source and screenshots. A follow-up Chromium run used isolated rider and driver contexts to reproduce the risks and exercise the changes. This was an engineering review, without patient testing or external certification.

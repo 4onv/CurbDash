@@ -28,6 +28,16 @@ Open [the local pickup desk](http://127.0.0.1:3217). Use the driver screen only 
 
 <table><tr><td width="27%"><img src="docs/rider.png" alt="Mobile rider sees a different entrance and waits inside"></td><td><img src="docs/timeline.png" alt="Driver sees the rider response and matching door C with the timestamped timeline"></td></tr></table>
 
+## Change the venue while people are waiting
+
+An operator can close a pickup point for snow clearance. When A closes, a driver parked at A loses that arrival, a rider who selected A must choose again, and another pair at C keeps its valid stop. The operator command commits both the closure and the affected room changes in one SQLite transaction. Reopening a door never restores an old signal.
+
+<table><tr><td width="33%"><img src="docs/phone-driver.png" alt="Parked driver comparing the clock tower and glass canopy"></td><td width="33%"><img src="docs/closure.png" alt="A is closed, its marker has no action and the previous arrival has cleared"></td><td width="33%"><img src="docs/phone-rider.png" alt="Rider sees different entrances with both landmarks above the fold"></td></tr></table>
+
+For the restricted exercise, [issue single-use passes and close a door](deploy/README.md). It runs on loopback with a private database. Anonymous creation is available in local mode for quick judging. The managed launcher requires a dedicated HTTPS origin. No public deployment has been made.
+
+Read the [HTTP contract](docs/api.md), [architecture and benchmarks](docs/engineering.md) and [design and failure review](docs/review.md).
+
 ## Verify locally
 
 ```sh
@@ -35,18 +45,21 @@ npm test
 npm run stress
 ```
 
-Both suites use isolated temporary storage. For browser checks, leave the app running and use Python 3 with Playwright in a second terminal.
+The backend suites use isolated temporary files. For the full CI run on Linux, install Python 3, Playwright and Chromium. The verification command starts and stops its own loopback servers on temporary ports. It runs the backend tests, stress test, managed launch checks, browser workflows, network benchmarks and abrupt restart checks.
 
 ```sh
-python -m pip install playwright
-python -m playwright install chromium
-python browser_test.py
-python benchmark.py
-python restart_test.py
-python network_test.py
+python3 -m pip install playwright==1.62.0
+python3 -m playwright install chromium
+npm run verify
 ```
 
-The restart test launches and stops its own Node process on loopback port 3299 using a temporary database. Keep that port free. Set CHROMIUM_PATH for a compatible installed executable, CURBDASH_URL for a different local address, or PREVIEW=1 to save screenshots. Run against a local test instance with fictional data only. [Architecture, threat review, deployment and measured results](docs/engineering.md).
+For a compatible local Chromium executable, set CHROMIUM_PATH. Set PREVIEW=1 for screenshots. The browser scripts also accept CURBDASH_URL for an isolated local test server. Use fictional data only.
+
+```sh
+npm run soak -- 1
+```
+
+Each round lasts approximately three minutes. Twelve pickups use 24 independent credentials against a separate Node process. A round includes a dropped driver heartbeat, signal expiry, a forced process kill, fresh reports, completion and deletion. Eight or more rounds also exercise an unattended room's real 20-minute deadline. No production service is contacted.
 
 ## Why this is a coordination protocol
 

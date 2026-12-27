@@ -36,7 +36,7 @@ with sync_playwright() as pw:
     rider, first = client(browser)
     driver, second = client(browser)
     print("Cold load ms", first, second)
-    rider.locator('[data-op=create]').tap()
+    rider.locator('#start').tap()
     driver.get_by_label("Pickup code").fill(rider.locator("#code").text_content())
     driver.locator("#join button").tap()
     rider.locator("#digits").fill(driver.locator("#pin").inner_text())
