@@ -366,3 +366,57 @@ test("private operator CLI creates an exclusive 0600 file without printing codes
   assert.notEqual(run().status, 0);
   assert.equal(operate(file, "status").unused, 2);
 });
+
+test("full venue preserves unused admission and applies a closure to 500 unfinished rooms", (t) => {
+  const { file, operator, call, advance, sweep } = life(t);
+  const passes = operator("issue", 500);
+  const [reserve] = operator("issue", 1);
+  const parties = passes.map((pass) => {
+    const rider = { key: hex() };
+    rider.id = call(rider, "create", { pass }).id;
+    call(rider, "door", { door: "A", version: 0 });
+    return rider;
+  });
+  const waiting = { key: hex() };
+  assert.equal(
+    call(waiting, "create", { pass: reserve }, 503).error,
+    "capacity",
+  );
+  assert.equal(operator("status").unused, 1);
+  assert.equal(
+    call(parties[0], "create", { pass: passes[0] }).id,
+    parties[0].id,
+  );
+  const start = performance.now();
+  operator("close", "A");
+  t.diagnostic(
+    "500-room operator transaction including connection setup: " +
+      Math.round(performance.now() - start) +
+      " ms",
+  );
+  const db = new DatabaseSync(file, { readOnly: true });
+  try {
+    const q = db.prepare(
+      "SELECT COUNT(*) n FROM rooms WHERE json_extract(state,'$.doors.rider') IS NULL AND json_extract(state,'$.v')=2",
+    );
+    assert.equal(q.get().n, 500);
+    for (const user of parties) {
+      const r = call(user, "poll");
+      assert.equal(r.id, user.id);
+      assert.equal(r.events.at(-1).event, "closed");
+    }
+    call(parties[0], "end", { version: 2 });
+    const replacement = call(waiting, "create", { pass: reserve });
+    assert.deepEqual(replacement.unavailable, ["A"]);
+    assert.equal(operator("status").unused, 0);
+    advance(TTL);
+    sweep();
+    assert.equal(db.prepare("SELECT COUNT(*) n FROM rooms").get().n, 0);
+    assert.equal(
+      db.prepare("PRAGMA integrity_check").get().integrity_check,
+      "ok",
+    );
+  } finally {
+    db.close();
+  }
+});

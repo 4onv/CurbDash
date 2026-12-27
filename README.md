@@ -61,6 +61,8 @@ npm run soak -- 1
 
 Each round lasts approximately three minutes. Twelve pickups use 24 independent credentials against a separate Node process. A round includes a dropped driver heartbeat, signal expiry, a forced process kill, fresh reports, completion and deletion. Eight or more rounds also exercise an unattended room's real 20-minute deadline. No production service is contacted.
 
+For a separate one-hour test of real signal, completed-room, active-room and admission-pass deadlines, run `python3 lifetime_test.py`. See the [retention and load evidence](docs/engineering.md#unaccelerated-retention-storage-capacity-and-sustained-service).
+
 ## Why this is a coordination protocol
 
 A room link grants permission to request pairing. Approval, parking, device receipt, human acknowledgment and completion are separate transitions. A single SQLite transaction checks the caller, deadline and current revision before committing a change. The server handles retries without advancing twice. On restart the doors survive, while an arrival needs fresh confirmation. [Read the independent review and failure cases](docs/review.md).
