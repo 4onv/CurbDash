@@ -44,29 +44,32 @@ async function pickup(i) {
   const rider = { key: hex(32) },
     driver = { key: hex(32) };
   const door = "ABC"[i % 3];
-  const { id } = await request(rider, "create");
+  const { id, invite } = await request(rider, "create");
   rider.id = driver.id = id;
-  await request(driver, "join");
+  const { challenge } = await request({ key: driver.key }, "join", null, {
+    id: invite,
+  });
+  await request(rider, "approve", 1, { pin: challenge });
   const choices = await Promise.all(
-    [rider, driver].map((c) => request(c, "door", 1, { door })),
+    [rider, driver].map((c) => request(c, "door", 2, { door })),
   );
   assert.equal(choices.filter(Boolean).length, 1);
-  await request(choices[0] ? driver : rider, "door", 2, { door });
+  await request(choices[0] ? driver : rider, "door", 3, { door });
   const nonce = hex(16);
   const attempts = await Promise.all(
-    Array.from({ length: 3 }, () => request(driver, "park", 3, { nonce })),
+    Array.from({ length: 3 }, () => request(driver, "park", 4, { nonce })),
   );
   assert.equal(attempts.filter((s) => !s.duplicate).length, 1);
   const signal = await request(rider, "poll");
   assert.equal(signal.stage, "parked");
   assert.equal(signal.doors.rider, door);
   assert.equal(signal.events.filter((e) => e.event === "park").length, 1);
-  await request(rider, "poll", null, { received: 4 });
+  await request(rider, "poll", null, { received: 5 });
   assert.ok((await request(driver, "poll")).delivered);
   // An acknowledgment racing cancellation must have exactly one winner.
   const race = await Promise.all([
-    request(rider, "ack", 4),
-    request(driver, "reset", 4),
+    request(rider, "ack", 5),
+    request(driver, "reset", 5),
   ]);
   assert.equal(race.filter(Boolean).length, 1);
   const pair = await Promise.all(
@@ -74,7 +77,7 @@ async function pickup(i) {
   );
   assert.deepEqual(pair[0].events, pair[1].events);
   assert.equal(pair[0].stage, race[0] ? "ack" : "waiting");
-  await request(rider, "end", 5);
+  await request(rider, "end", 6);
   return id;
 }
 try {

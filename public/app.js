@@ -5,16 +5,43 @@ $("#help").onclick = () => $("dialog").showModal();
 const names = { A: "Main lobby", B: "East atrium", C: "Garden wing" };
 let incoming = location.hash.slice(1).toLowerCase();
 const valid = (id) => /^[a-f0-9]{32}$/.test(id);
-let session = null;
+let session = null,
+  deadline = 0,
+  failed = false,
+  resume = null;
+const storageKey = "pickup-v2";
+function keep(record) {
+  try {
+    sessionStorage.setItem(storageKey, JSON.stringify(record));
+  } catch {
+    error.textContent = "Storage unavailable. Refreshing will lose this room.";
+  }
+}
+function forget() {
+  try {
+    sessionStorage.removeItem(storageKey);
+  } catch {}
+}
 try {
-  const saved = JSON.parse(sessionStorage.getItem("pickup-v2"));
-  if (
+  const saved = JSON.parse(sessionStorage.getItem(storageKey));
+  if (saved?.until && saved.until <= Date.now()) forget();
+  else if (
+    !incoming &&
+    saved?.opening &&
+    ["join", "create"].includes(saved.opening.action) &&
+    /^[a-f0-9]{64}$/.test(saved.opening.key) &&
+    (saved.opening.action === "create" || valid(saved.opening.id))
+  )
+    resume = saved.opening;
+  else if (
     !incoming &&
     valid(saved?.id) &&
     /^[a-f0-9]{64}$/.test(saved?.key) &&
     ["rider", "driver"].includes(saved.role)
-  )
-    session = saved;
+  ) {
+    session = { id: saved.id, key: saved.key, role: saved.role };
+    deadline = saved.until || 0;
+  }
 } catch {
   /* Storage can be disabled. Keep the current tab usable. */
 }
@@ -37,22 +64,27 @@ let state,
   offline = true;
 function home(message = "") {
   main.innerHTML = `<section class="hero">
-  <div class="intro"><small class="line">PINEVIEW &nbsp; / &nbsp; WINTER PICKUP</small>
+  <div class="intro"><small class="line"><b>01</b>PINEVIEW &nbsp; / &nbsp; WINTER PICKUP</small>
   <h1>Wait inside.<br><em>Meet at the curb.</em></h1>
-  <p>After a cancer centre visit, agree on a door and get a signal when your driver has parked.</p></div>
-  <img src="winter.svg" alt=""></section>
-  <div class="way"><span>Pair up</span><span>Match doors</span><span>Confirm arrival</span></div>
+  <p>Meet at the same door after a cancer centre visit. Wait indoors until your driver confirms they’ve parked.</p></div>
+  <img src="winter.svg" alt="A car at the clock tower entrance on a snowy day"></section>
+  <div class="way"><span>Pair privately</span><span>Match doors</span><span>Confirm arrival</span></div>
   <section class="start">
-  <article><small>RIDER &nbsp; / &nbsp; WAITING INSIDE</small><h2>Getting picked up?</h2>
+  <article><small>01 &nbsp; / &nbsp; RIDER</small><h2>I’m waiting inside</h2>
   <button class="primary" data-op="create">Start a pickup <span>→</span></button></article>
-  <article><small>DRIVER &nbsp; / &nbsp; PARKED ONLY</small><h2>Have a code?</h2>
-  <form id="join"><input aria-label="Pickup code" autocomplete="off" placeholder="Pickup code" maxlength="64" required value="${valid(incoming) ? incoming : ""}"><button>Join</button></form></article>
-  </section>`;
+  <article><small>02 &nbsp; / &nbsp; DRIVER · PARKED ONLY</small><h2>I’m picking up</h2>
+  <form id="join"><input aria-label="Pickup code" autocomplete="off" placeholder="Link or code" maxlength="512" required value="${valid(incoming) ? incoming : ""}"><button>Join</button></form></article>
+  </section>
+  <div class="ownership"><b>Two people. Twenty minutes.</b> Either person can erase a verified pickup. No sign-in or tracking.</div>`;
   error.textContent = message;
   if (message) $("#announce").textContent = message;
   $("#join").onsubmit = (e) => {
     e.preventDefault();
-    const id = $("input").value.replace(/\s/g, "").toLowerCase();
+    const id = $("input")
+      .value.split("#")
+      .at(-1)
+      .replace(/\s/g, "")
+      .toLowerCase();
     if (!valid(id))
       error.textContent = "Enter all 32 characters of the pickup code.";
     else send("join", { id });
@@ -85,13 +117,16 @@ function render() {
   const matched = a && a === b;
   const stale = offline || !state;
   const done = s.stage === "done";
+  const restricted = !!s.challenge;
+  const expiredLink = !s.invite && !s.pending && !s.paired && !restricted;
+  const waitForPin = !stale && s.pending && !driver;
   const blocked = stale || !s.online;
   let title,
     detail,
     op = "",
     label = "";
   if (stale) {
-    title = state ? "Connection lost" : "Connecting…";
+    title = state || failed ? "Connection lost" : "Connecting…";
     detail = "Pickup status unavailable. Check with each other directly.";
   } else if (done) {
     title = "Pickup complete";
@@ -99,6 +134,17 @@ function render() {
       "The rider confirmed pickup at " +
       names[a] +
       ". Close the room to erase its timeline.";
+  } else if (restricted) {
+    title = "Your pairing number";
+    detail =
+      "Read this to the rider on a trusted call. Only share it with the person you’re collecting.";
+  } else if (waitForPin) {
+    title = "Check your driver";
+    detail =
+      "Call your driver on a number you know. Enter the six digits on their screen. Ignore unsolicited numbers.";
+  } else if (expiredLink) {
+    title = "Invitation expired";
+    detail = "Your room is still open. Issue a new invitation to continue.";
   } else if (!s.paired) {
     title = "Invite your driver";
     detail =
@@ -162,11 +208,21 @@ function render() {
       label = "I’m parked at door " + a;
     }
   }
-  const key = [stale, s.version, s.online, s.delivered, role].join(":");
+  const key = [
+    stale,
+    failed,
+    s.version,
+    s.online,
+    s.delivered,
+    role,
+    restricted,
+    expiredLink,
+  ].join(":");
   if (key !== previous) {
     previous = key;
     const focus = document.activeElement.id;
     const focused = main.contains(document.activeElement);
+    const privacy = $("#privacy")?.open ?? false;
     const expanded = $("#history")?.open ?? false;
     const peer = driver ? a : b;
     const step = s.events?.at(-1)?.event;
@@ -184,25 +240,28 @@ function render() {
             : "Pairing";
     main.innerHTML = `<section class="trip">
     <div class="bar"><div><small>PINEVIEW CANCER CENTRE</small><h2>${driver ? "Driver" : "Rider"} pickup</h2></div><div class="connection"><b>${connected}</b><span id="time"></span></div></div>
-    ${!stale ? progress(s, matched) : ""}
-    <div class="spread">
+    ${!stale && !restricted ? progress(s, matched) : ""}
+    <div class="spread ${restricted || stale ? "compact" : ""}">
     <div class="controls">
     <article class="signal ${stale || (!done && (mismatch || (s.paired && !s.online))) ? "warn" : done || s.stage !== "waiting" ? "good" : ""}">
     <div class="message"><h1 tabindex="-1" id="status">${title}</h1><p>${detail}</p></div>
     ${!stale && reason && s.online ? `<p class="reason">${reason}. Confirm parking again.</p>` : ""}
     ${
-      !stale && !s.paired
-        ? `<div class="pair"><button id="copy" data-op="copy">Copy link</button><a href="#${id}" target="_blank" rel="noopener">Open driver tab ↗</a></div>
-    <details><summary id="showCode">Use a code instead</summary><b id="code">${id}</b></details>`
+      !stale && s.invite
+        ? `<div class="pair"><button id="copy" data-op="copy">Copy link</button><a href="#${s.invite}" target="_blank" rel="noopener">Open driver tab ↗</a></div>
+    <details><summary id="showCode">Use a code instead</summary><b id="code">${s.invite}</b></details>`
         : ""
     }
+    ${waitForPin ? `<form id="verify"><input aria-label="Driver pairing number" id="digits" inputmode="numeric" pattern="[0-9]{6}" autocomplete="off" required maxlength="6" placeholder="6 digits"><button class="primary">Verify driver</button></form><p role="alert" id="pinError"></p>` : ""}
+    ${restricted && !stale ? `<b id="pin">${s.challenge}</b>` : ""}
+    ${!stale && !s.paired && !restricted ? `<div class="renew"><span id="linkClock"></span><button data-op="rotate" id="rotate">${waitForPin ? "Reject & replace" : expiredLink ? "New invitation" : "Replace link"}</button></div>` : ""}
     ${!stale && s.online && mismatch ? `<button class="primary" id="match" data-op="door" data-door="${peer}">Switch to ${peer} · ${names[peer]}</button>` : ""}
     ${op ? `<button class="primary" id="action" data-op="${op}">${label}</button>` : ""}
     ${!blocked && !done && s.stage !== "waiting" ? '<div class="count"><p id="fresh"></p><button id="reset" data-op="reset">Cancel arrival</button></div>' : ""}
     ${stale ? '<button data-op="poll" id="retry">Check connection</button>' : ""}
     </article>
     ${
-      done || stale
+      done || stale || restricted || waitForPin
         ? ""
         : `<div class="choices"><h2>Your entrance</h2>
     ${Object.entries(names)
@@ -215,34 +274,50 @@ function render() {
     }
     </div>
     <aside>${
-      stale
+      stale || restricted
         ? ""
-        : `<figure>${atlas(doors)}<figcaption>Entrance choices · Fictional map · No tracking</figcaption></figure>
-    <details id="history" ${expanded ? "open" : ""}><summary id="log">Pickup timeline</summary><ol>${trail(s.events)}</ol></details>`
+        : `<figure><div class="atlasHead"><b>Pickup loop</b><small>PINEVIEW / 01</small></div>${atlas(doors, role, !done && !waitForPin)}<figcaption>${done || waitForPin ? "Fictional map" : "Select A, B or C on the map"} · No live tracking</figcaption></figure>
+    <details id="history" ${expanded ? "open" : ""}><summary id="log">Pickup timeline</summary><ol>${trail(s.events)}</ol></details>
+    <details id="privacy" ${privacy ? "open" : ""}><summary id="policy">Access & deletion</summary><p>The rider controls invitations. Both verified participants can end the room and erase the shared timeline. The server stores doors, roles and times until expiry. Your browser stores the access key for this tab. Closing the tab can lose access.</p>
+    ${!driver && s.paired && !done ? '<button data-op="rotate" id="replace">Remove driver & replace link</button>' : ""}</details>`
     }</aside>
     </div>
-    ${stale ? '<button data-op="leave">Leave this tab</button>' : '<button id="end" data-op="end">' + (done ? "Close room" : "End for both") + "</button>"}
+    ${stale || restricted ? '<button data-op="leave">Leave this tab</button>' : '<button id="end" data-op="end">' + (done ? "Close room" : "End for both") + "</button>"}
     </section>`;
+    if ($("#verify"))
+      $("#verify").onsubmit = (e) => {
+        e.preventDefault();
+        send("approve", { pin: $("#digits").value });
+      };
     $("#announce").textContent = title + ". " + detail;
-    if (focused) {
+    if (focus === "action" && !$("#action")) $("#status").focus();
+    else if (focused) {
       const target = document.getElementById(focus);
       if (target) target.focus({ preventScroll: true });
       else $("#status").focus();
     }
   }
   const elapsed = Date.now() - last;
+  const clock = (ms) => {
+    const sec = Math.max(0, Math.ceil((ms - elapsed) / 1000));
+    return Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0");
+  };
   $("#time").textContent = stale
     ? "Retrying…"
-    : Math.max(1, Math.ceil((s.remaining - elapsed) / 60000)) + " min left";
+    : (restricted ? "Code " : "Room ") + clock(s.remaining) + " left";
+  if ($("#linkClock"))
+    $("#linkClock").textContent = expiredLink
+      ? "Link closed"
+      : (s.pending ? "Code " : "Link ") + clock(s.linkRemaining) + " left";
   if ($("#fresh"))
     $("#fresh").textContent =
       "Expires in " + Math.max(0, Math.ceil((s.fresh - elapsed) / 1000)) + "s";
 }
 
 function leave(message) {
-  try {
-    sessionStorage.removeItem("pickup-v2");
-  } catch {}
+  forget();
+  deadline = 0;
+  failed = false;
   history.replaceState(null, "", "/");
   incoming = "";
   starting = session = state = null;
@@ -258,12 +333,21 @@ async function send(action, extra = {}) {
   busy = true;
   if (action !== "poll") error.textContent = "";
   const start = Date.now();
+  if (!navigator.onLine) {
+    busy = false;
+    failed = true;
+    offline = true;
+    if (!session) error.textContent = "Offline. Reconnect and try again.";
+    render();
+    return;
+  }
   const opening = action === "create" || action === "join";
   if (
     opening &&
     (!starting || starting.action !== action || starting.id !== extra.id)
   ) {
     starting = { action, id: extra.id, key: randomHex(32) };
+    keep({ opening: starting, until: Date.now() + 60000 });
   }
   const payload = opening
     ? starting
@@ -304,10 +388,22 @@ async function send(action, extra = {}) {
       return;
     }
     if (response.status === 410 || response.status === 403) {
-      if (session) leave("This room has ended or expired.");
+      if (!session) forget();
+      if (session)
+        leave(
+          "This room has ended, expired or access was revoked. Ask the rider for a new link.",
+        );
       else
         error.textContent =
           "Room not found, already paired or expired. Ask for a fresh link.";
+      return;
+    }
+    if (response.status === 422) {
+      if ($("#pinError")) {
+        $("#pinError").textContent =
+          "Numbers don’t match. Check with your driver or replace the link.";
+        $("#digits").select();
+      }
       return;
     }
     if (response.status === 409) {
@@ -322,6 +418,7 @@ async function send(action, extra = {}) {
     }
     if (!response.ok) throw Error();
     const data = await response.json();
+    failed = false;
     if (session !== original) return;
     if (action === "end") return leave("Room closed for both people.");
     if (action === "create" || action === "join") {
@@ -331,22 +428,29 @@ async function send(action, extra = {}) {
       last = start;
       offline = !navigator.onLine;
       incoming = "";
-      try {
-        sessionStorage.setItem("pickup-v2", JSON.stringify(session));
-      } catch {
-        error.textContent =
-          "Storage unavailable. Refreshing will lose this room.";
-      }
+      deadline = start + data.remaining;
+      keep({ ...session, until: deadline });
       history.replaceState(null, "", "/");
       setTimeout(() => send("poll"), 0);
     } else {
       if (offline && !error.textContent.startsWith("Pickup changed"))
         error.textContent = "";
+      if (
+        !!data.challenge !== !!state?.challenge ||
+        !deadline ||
+        start + data.remaining < deadline - 1000 ||
+        !state
+      ) {
+        deadline = start + data.remaining;
+        keep({ ...session, until: deadline });
+      }
       state = data;
       last = start;
       offline = !navigator.onLine;
     }
   } catch {
+    if (original !== session) return;
+    failed = true;
     offline = true;
     if (!session)
       error.textContent =
@@ -375,6 +479,13 @@ async function send(action, extra = {}) {
     }
   }
 }
+main.onkeydown = (e) => {
+  const pin = e.target.closest(".mapPin");
+  if (pin && ["Enter", " "].includes(e.key)) {
+    e.preventDefault();
+    pin.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+  }
+};
 main.onclick = async (e) => {
   const button = e.target.closest("[data-op]");
   if (!button) return;
@@ -396,14 +507,25 @@ main.onclick = async (e) => {
     !confirm("Change your pickup to " + names[button.dataset.door] + "?")
   )
     return;
+  if (
+    op === "rotate" &&
+    (state.pending || state.paired || state.invite) &&
+    !confirm(
+      "Replace this invitation? This removes the driver, clears the shared history and keeps your entrance.",
+    )
+  )
+    return;
   if (op === "cancelInvite") {
+    forget();
     incoming = "";
     home();
     return;
   }
   if (op === "copy") {
     try {
-      await navigator.clipboard.writeText(location.origin + "/#" + session.id);
+      await navigator.clipboard.writeText(
+        location.origin + "/#" + state.invite,
+      );
       button.textContent = "Copied ✓";
     } catch {
       const code = $("#code");
@@ -432,6 +554,12 @@ window.onoffline = () => {
 window.ononline = () => session && send("poll");
 function check() {
   if (!session) return;
+  if (offline && deadline && Date.now() >= deadline && !busy) {
+    leave(
+      "Local access expired. The server enforces the pickup deadline independently.",
+    );
+    return;
+  }
   if (
     Date.now() - last >= 5000 ||
     (state &&
@@ -448,4 +576,15 @@ document.addEventListener("visibilitychange", () => {
 });
 setInterval(check, 1000);
 if (session) check();
-else home();
+else {
+  home();
+  if (resume) {
+    starting = resume;
+    send(resume.action, { id: resume.id });
+  }
+}
+
+if ("serviceWorker" in navigator)
+  navigator.serviceWorker.register("/offline.js").catch(() => {
+    // Live sync still works over an ordinary HTTP demo connection.
+  });

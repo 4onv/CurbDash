@@ -8,6 +8,7 @@ const files = new Map(
     "index.html": "text/html",
     "app.js": "text/javascript",
     "atlas.js": "text/javascript",
+    "offline.js": "text/javascript",
     "style.css": "text/css",
     "winter.svg": "image/svg+xml",
     "CurbDash.png": "image/png",

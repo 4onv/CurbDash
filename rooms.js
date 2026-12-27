@@ -1,11 +1,21 @@
 import { DatabaseSync } from "node:sqlite";
-import { randomBytes, createHash } from "node:crypto";
+import { randomBytes, randomInt, createHash } from "node:crypto";
 
 const hash = (value) => createHash("sha256").update(value).digest("hex");
 const hex = (value, length) =>
   typeof value === "string" &&
   value.length === length &&
   /^[a-f0-9]+$/.test(value);
+export const INVITE = 180000,
+  VERIFY = 120000;
+function issue(r, t) {
+  r.invite = randomBytes(16).toString("hex");
+  r.inviteUntil = Math.min(r.until, t + INVITE);
+  r.pending = null;
+  r.driver = null;
+  r.doors.driver = null;
+  r.protocol = 3;
+}
 const active = (r) => r.stage === "parked" || r.stage === "ack";
 export const TTL = 1200000,
   HEARTBEAT = 8000,
@@ -42,6 +52,12 @@ export function openRooms(file, now = Date.now) {
  CREATE INDEX IF NOT EXISTS deadlines ON rooms(expires)`);
   const query = (sql) => db.prepare(sql);
   const get = query("SELECT state FROM rooms WHERE id=?");
+  db.exec(
+    "CREATE UNIQUE INDEX IF NOT EXISTS invites ON rooms(json_extract(state,'$.invite'))",
+  );
+  const invitation = query(
+    "SELECT id FROM rooms WHERE json_extract(state,'$.invite')=?",
+  );
   const lookup = query("SELECT id FROM rooms WHERE owner=?");
   const prune = query("DELETE FROM rooms WHERE expires<=?");
   const remove = query("DELETE FROM rooms WHERE id=?");
@@ -60,16 +76,36 @@ export function openRooms(file, now = Date.now) {
       throw e;
     }
   }
+  // A consumed challenge has a shorter lifetime than the enclosing room.
+  // Cleanup happens even when both participants have closed their browsers.
+  const pendingExpiry = query(`SELECT id,state FROM rooms
+   WHERE json_extract(state,'$.pending.until')<=?
+      OR (json_extract(state,'$.pending') IS NULL
+          AND json_extract(state,'$.invite') IS NOT NULL
+          AND json_extract(state,'$.inviteUntil')<=?)`);
   function sweep() {
     const t = now();
     prune.run(t);
+    for (const { id, state } of pendingExpiry.all(t, t)) {
+      const room = JSON.parse(state);
+      if (room.pending) {
+        issue(room, t);
+        change(room, t, "system", "timedOut");
+      } else room.invite = null;
+      save.run(JSON.stringify(room), id);
+    }
     for (const [id, p] of presence) if (p.until <= t) presence.delete(id);
   }
   atomic(() => {
     sweep();
     for (const { id, state } of query("SELECT id,state FROM rooms").all()) {
       const r = JSON.parse(state);
-      if (active(r)) {
+      if (!r.protocol && r.stage !== "done") {
+        issue(r, now());
+        r.events = [];
+        change(r, now(), "rider", "rotated");
+        save.run(JSON.stringify(r), id);
+      } else if (active(r)) {
         invalidate(r, now(), "restart");
         save.run(JSON.stringify(r), id);
       }
@@ -99,11 +135,16 @@ export function openRooms(file, now = Date.now) {
           commands: [],
           delivered: false,
         };
+        issue(room, t);
         record(room, t, "rider", "created");
         insert.run(id, digest, room.until, JSON.stringify(room));
       }
     }
     if (!hex(id, 32)) return gone;
+    if (action === "join") {
+      id = invitation.get(id)?.id;
+      if (!id) return gone;
+    }
     const row = get.get(id);
     if (!row) return gone;
     const r = JSON.parse(row.state);
@@ -112,23 +153,50 @@ export function openRooms(file, now = Date.now) {
       presence.delete(id);
       return gone;
     }
+    // A claimed link is only a request. Until verification it grants no
+    // access to doors, events, active signals, or room management.
+    if (r.pending && t >= r.pending.until) {
+      issue(r, t);
+      change(r, t, "system", "timedOut");
+      save.run(JSON.stringify(r), id);
+    }
     if (action === "join") {
-      if (r.rider === digest || (r.driver && r.driver !== digest)) return gone;
-      if (!r.driver) {
-        r.driver = digest;
-        change(r, t, "driver", "joined");
+      if (input.id !== r.invite || r.driver || r.rider === digest) return gone;
+      if (!r.pending) {
+        if (t >= r.inviteUntil) return gone;
+        r.pending = {
+          digest,
+          pin: String(randomInt(100000, 1000000)),
+          until: Math.min(t + VERIFY, r.until),
+        };
+        change(r, t, "driver", "requested");
+        save.run(JSON.stringify(r), id);
       }
+      if (r.pending.digest !== digest) return gone;
+    }
+    if (r.pending?.digest === digest) {
+      if (!["join", "poll"].includes(action)) return gone;
+      return {
+        status: 200,
+        data: {
+          role: "driver",
+          id,
+          challenge: r.pending.pin,
+          remaining: r.pending.until - t,
+          version: 0,
+        },
+      };
     }
     const role =
       digest === r.rider ? "rider" : digest === r.driver ? "driver" : null;
     if (!role) return gone;
     const peer = role === "rider" ? "driver" : "rider";
-    const p = presence.get(id) || { until: r.until };
+    const p = { ...presence.get(id), until: r.until };
     const alive = (side) =>
       p[side] != null && t >= p[side] && t - p[side] < HEARTBEAT;
     if (!alive("rider") || !alive("driver")) invalidate(r, t, "lost");
     if (t - r.at >= SIGNAL || t < r.at) invalidate(r, t, "expired");
-    const online = alive(peer);
+    let online = alive(peer);
     const match = r.doors.rider && r.doors.rider === r.doors.driver;
     function store() {
       const state = JSON.stringify(r);
@@ -146,7 +214,9 @@ export function openRooms(file, now = Date.now) {
     } else if (action !== "create" && action !== "join") {
       if (!hex(nonce, 32) || !Number.isSafeInteger(version))
         return failure(400, "invalid");
-      const fingerprint = hash(JSON.stringify([role, action, door, version]));
+      const fingerprint = hash(
+        JSON.stringify([role, action, door, version, input.pin]),
+      );
       const old = r.commands.find((c) => c.nonce === nonce);
       if (old) {
         if (old.fingerprint !== fingerprint) return conflict;
@@ -159,7 +229,20 @@ export function openRooms(file, now = Date.now) {
           return { status: 200, data: { closed: true } };
         }
         if (r.stage === "done") return conflict;
-        if (
+        if (action === "approve" && role === "rider" && r.pending) {
+          if (input.pin !== r.pending.pin) return failure(422, "wrong");
+          r.driver = r.pending.digest;
+          r.pending = null;
+          r.invite = null;
+          change(r, t, "rider", "joined");
+        } else if (action === "rotate" && role === "rider") {
+          issue(r, t);
+          delete p.driver;
+          online = false;
+          r.events = [];
+          r.commands = [];
+          change(r, t, "rider", "rotated");
+        } else if (
           action === "door" &&
           ["A", "B", "C"].includes(door) &&
           door !== r.doors[role]
@@ -168,7 +251,7 @@ export function openRooms(file, now = Date.now) {
           change(r, t, role, "door", "waiting", door);
         } else if (action === "reset" && active(r))
           change(r, t, role, "cancelled");
-        else if (!online || !match) return conflict;
+        else if (!online || !alive(role) || !match) return conflict;
         else if (
           action === "park" &&
           role === "driver" &&
@@ -206,6 +289,15 @@ export function openRooms(file, now = Date.now) {
         stage: r.stage,
         version: r.v,
         paired: !!r.driver,
+        pending: !!r.pending,
+        invite:
+          role === "rider" && !r.driver && !r.pending && t < r.inviteUntil
+            ? r.invite
+            : undefined,
+        linkRemaining: Math.max(
+          0,
+          (r.pending?.until ?? r.inviteUntil ?? 0) - t,
+        ),
         online,
         remaining: r.until - t,
         fresh: Math.min(SIGNAL - (t - r.at), r.until - t),
@@ -217,7 +309,7 @@ export function openRooms(file, now = Date.now) {
   }
   return {
     request: (input) => atomic(() => handle(input)),
-    sweep,
+    sweep: () => atomic(sweep),
     close: () => db.close(),
   };
 }

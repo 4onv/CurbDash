@@ -4,21 +4,26 @@
  <g id="pine"><path d="M0 0l-22 52h9l-20 38h12l-20 40H41l-20-40h12L13 52h9Z" fill="#2f6772"/><path d="M0 0l-22 52L0 41l22 11ZM-13 52l-20 38L0 74l33 16-20-38L0 65Z" fill="#f8feff"/><path d="M0 113v33" stroke="#122a41" stroke-width="6"/></g>
  <g id="wheel"><circle r="25" fill="#091e36"/><circle r="13" fill="#bed6e2"/><circle r="6" fill="#51637f"/></g>
 </defs>
-<circle cx="372" cy="147" r="141" fill="#b4dce7"/>
-<circle cx="267" cy="83" r="46" fill="#ffe1aa"/>
-<path fill="#98c6d6" d="M0 261Q90 147 252 167T540 78V350H0Z"/>
+<path d="M0 264Q181 174 280 112T540 68V320H0Z" fill="#add3df"/>
+<g fill="#91b9c9"><path d="M227 155V59h42v96M278 142V32h50v110M361 138V21h61v117M438 130V49h39v81M484 131V8h41v123"/></g>
+<path d="M290 48v58m12-58v58m12-58v58M495 18v40m12-40v40" stroke="#cce4e9" stroke-dasharray="9 5" stroke-width="7"/>
+<circle cx="181" cy="64" r="49" fill="#ffe1aa"/>
+<path fill="#98c6d6" d="M0 311Q90 147 252 167T540 78V350H0Z"/>
 <use href="#pine" transform="translate(91 136) scale(.85)"/><use href="#pine" transform="translate(155 71) scale(1.2)"/>
+<path d="M350 118V33h80v85" fill="#466985"/><path d="M343 30h94" stroke="white" stroke-width="9"/>
 <path fill="#628da7" d="M328 75h212v186H328z"/>
 <path fill="#f6fcff" d="M315 62h225v17H315zM321 88h219v53H321z"/>
 <path stroke="#7098ae" stroke-width="5" d="M360 88v53m42-53v53m42-53v53m42-53v53"/>
+<circle cx="389" cy="69" r="30" stroke="#12324d" stroke-width="5" fill="#fff8db"/>
+<path d="M389 44v5m25 20h-5m-20 25v-5m-25-20h5m20-17v17l12 7" stroke="#18334b" stroke-width="4" fill="none"/>
 <path fill="#19364b" d="M288 148h252v118H288z"/>
 <path fill="#ffd591" d="M303 164h66v98h-66zm78 0h66v98h-66zm78 0h81v98h-81z"/>
 <path fill="#faffff" d="M268 133h272v18H268z"/>
 <path fill="#ea5519" d="M346 114h58v48h-58z"/>
 <text x="375" y="150" text-anchor="middle" font-family="sans-serif" font-size="35" font-weight="bold" fill="white">A</text>
 <path fill="url(#snow)" d="M0 0h540v253H0z"/>
-<path fill="#fff" d="M0 257q80-34 168 0h294q55-28 78-6v99H0z"/>
-<path fill="#abc8d5" d="M0 296h540v54H0z"/>
+<path fill="#fff" d="M0 321Q18 260 168 263h294q55-28 78-6v99H0z"/>
+<path fill="#abc8d5" d="M0 329Q20 296 108 296H540v54H0z"/>
 <path stroke="white" stroke-width="5" stroke-dasharray="55 34" d="M0 332h540"/>
 <ellipse cx="237" cy="301" rx="160" ry="9" fill="#7da1b2"/>
 <path fill="#db4710" d="M86 276l4-48q1-10 17-12l41-43q8-8 23-8h75q14 0 26 12l42 42 54 10q15 3 15 21v32H86Z"/>

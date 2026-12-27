@@ -10,7 +10,7 @@
 
 [CodeTheCure Winter Hackathon](https://codethecure-winter-hackathon.devpost.com/) · Patient Experience & Support · Fictional Pineview Cancer Centre
 
-![Driver sees the mismatch between the clock tower and glass canopy](docs/driver.png)
+![Pineview winter pickup desk](docs/home.png)
 
 ## Try it in two windows
 
@@ -20,7 +20,9 @@ Use **Node.js 24.24 or newer in the 24.x line**. The application uses built-in H
 npm start
 ```
 
-Open [the local pickup desk](http://127.0.0.1:3217). Choose **Start a pickup**, then **Open driver tab** and **Join**. Put the two windows side by side and keep both visible. You can also copy the driver link into a separate browser on the same computer. A fresh invitation is required for each pair.
+Open [the local pickup desk](http://127.0.0.1:3217). Choose **Start a pickup**, then **Open driver tab** and **Join**. Put the two windows side by side and keep both visible. **Enter the driver’s six-digit number in the rider window and select Verify driver.** In the two-window demo, read it from the other window. With separate participants, use a trusted call to your intended driver. Ignore unexpected numbers. You can also copy the driver link into a separate browser on the same computer. Links expire after three minutes. A pending driver has two minutes to verify. If the wrong person opens a link, select **Reject & replace**. After verification, use **Access & deletion** to remove the driver. This clears the previous history and driver selection while retaining the rider’s entrance and original room deadline.
+
+![The driver chose the glass canopy instead of the clock tower](docs/driver.png)
 
 **Try a mistake first.** Choose A on the rider screen and B on the driver screen. No parking confirmation is possible. Match A, report parking, wait for the device receipt, then acknowledge as the rider. Change to C before completion and watch the previous signal clear. See the [90-second demo and abstract](docs/demo.md).
 
@@ -39,10 +41,15 @@ Both suites use isolated temporary storage. For browser checks, leave the app ru
 python -m pip install playwright
 python -m playwright install chromium
 python browser_test.py
+python benchmark.py
 python restart_test.py
 ```
 
 The restart test launches and stops its own Node process on loopback port 3299 using a temporary database. Keep that port free. Set CHROMIUM_PATH for a compatible installed executable, CURBDASH_URL for a different local address, or PREVIEW=1 to save screenshots. Run against a local test instance with fictional data only. [Architecture, threat review, deployment and measured results](docs/engineering.md).
+
+## Why this is a coordination protocol
+
+A room link grants permission to request pairing. Approval, parking, device receipt, human acknowledgment and completion are separate transitions. A single SQLite transaction checks the caller, deadline and current revision before committing a change. The server handles retries without advancing twice. On restart the doors survive, while an arrival needs fresh confirmation. [Read the independent review and failure cases](docs/review.md).
 
 ## Boundaries
 

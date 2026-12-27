@@ -708,3 +708,366 @@ dialog form button {
     padding-inline: 13px;
   }
 }
+/* Pineview station poster */
+:root {
+  background: #f5f4ed;
+  --ink: #0b263b;
+  --accent: #b6350a;
+  color: var(--ink);
+}
+body {
+  width: min(1190px, 92%);
+  padding-bottom: 1px;
+}
+header {
+  height: 88px;
+}
+header img {
+  height: auto;
+}
+.network,
+.line,
+.atlasHead small,
+.start small,
+.trip .bar small {
+  font-family: ui-monospace, "Courier New", monospace;
+  font-weight: bold;
+  letter-spacing: 0.09em;
+}
+.network {
+  font-size: 0.76rem;
+  margin-right: auto;
+  border-left: 1px solid #83989b;
+  padding-left: 1.5rem;
+  margin-left: 1rem;
+}
+.hero {
+  position: relative;
+  border-radius: 0;
+  isolation: isolate;
+  background: #c7e3e9;
+  align-items: stretch;
+  border-top: 4px solid var(--ink);
+}
+.intro {
+  padding: clamp(32px, 4.5vw, 64px) 0 clamp(32px, 4.5vw, 64px) 4%;
+  width: 54%;
+}
+.intro h1 {
+  font-size: clamp(2.7rem, 5.65vw, 4.65rem);
+  font-weight: 800;
+  letter-spacing: -0.071em;
+  line-height: 1.01;
+  margin: 24px 0;
+}
+.line {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  color: var(--ink);
+  font-size: 0.8rem;
+}
+.line b {
+  background: var(--ink);
+  color: white;
+  letter-spacing: 0;
+  padding: 3px 10px;
+  font-size: 0.98rem;
+}
+.intro p {
+  font-size: 1.04rem;
+  max-width: 390px;
+  color: #183b4c;
+}
+.hero img {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 54%;
+  z-index: -1;
+}
+.way {
+  background: var(--ink);
+  color: white;
+  margin: 0;
+  min-height: 56px;
+  font-size: 0.9rem;
+}
+.way span::before {
+  border-color: #ffc477;
+}
+.way span:not(:last-child)::after {
+  background: #90b5c6;
+}
+.start:not(.invited) {
+  margin: 0;
+  background: #fffef9;
+  border-top: 0;
+}
+.start:not(.invited) article {
+  padding: 26px 4% 32px;
+  background: none;
+}
+.start:not(.invited) article + article {
+  border-color: #556b76;
+}
+.start h2 {
+  margin: 3px 0 16px;
+  font-size: 1.75rem;
+}
+.start .primary,
+#join button,
+#join input {
+  border-radius: 8px;
+}
+.start small {
+  color: #43586a;
+}
+.ownership {
+  text-align: center;
+  margin: 18px auto 8px;
+  font-size: 0.9rem;
+  color: #334c5e;
+}
+footer {
+  margin: 10px auto 18px;
+  font-size: 0.8rem;
+}
+#verify,
+.renew,
+.atlasHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+#verify {
+  margin-top: 16px;
+}
+#verify button,
+.renew button {
+  margin-top: 0;
+}
+#digits {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.14em;
+  font-size: 1.1rem;
+  min-height: 56px;
+}
+#pin {
+  font-size: clamp(2rem, 10vw, 3rem);
+  letter-spacing: 0.15em;
+  display: block;
+  text-align: center;
+  margin: 18px 0;
+  background: white;
+  padding: 9px 0;
+}
+#pinError:not(:empty) {
+  margin-top: 10px;
+  color: #9a2d09;
+  font-weight: bold;
+}
+.renew {
+  margin-top: 10px;
+  font-size: 0.86rem;
+  font-variant-numeric: tabular-nums;
+}
+.renew button {
+  background: none;
+  text-decoration: underline;
+  padding: 6px;
+}
+#privacy {
+  font-size: 0.92rem;
+  border-bottom: 1px solid #aabbbd;
+}
+#privacy p,
+#privacy button {
+  margin: 0 0 16px;
+}
+.spread.compact {
+  display: block;
+  max-width: 540px;
+  margin: 24px auto;
+}
+.atlasHead {
+  background: var(--ink);
+  color: white;
+  padding: 12px 18px;
+}
+.atlasHead small {
+  color: #e1ebf1;
+}
+.atlas {
+  border-radius: 0;
+}
+.mapPin {
+  cursor: pointer;
+}
+.mapPin:hover .target,
+.mapPin:focus-visible .target {
+  stroke: #122334;
+  stroke-width: 4;
+  stroke-dasharray: 5 3;
+  fill: #fff8;
+}
+.mapPin:focus {
+  outline: none;
+}
+.steps b {
+  outline-color: #f5f4ed;
+}
+.trip .signal {
+  border-radius: 0;
+  border-left: 6px solid #396b83;
+  background: #e0edf1;
+}
+.trip .warn {
+  border-color: var(--accent);
+  background: #ffe4c8;
+}
+.trip .good {
+  border-color: #146852;
+  background: #d7f1e6;
+}
+.choices button,
+.trip button,
+.pair a {
+  border-radius: 8px;
+}
+.choices button[aria-pressed="true"] {
+  background: #fff8ed;
+}
+.choices button:hover {
+  background: #eaf5f8;
+  filter: none;
+}
+.steps li {
+  font-weight: 700;
+  color: #253c51;
+}
+.trip .bar h2 {
+  font-size: 1.8rem;
+}
+.connection b {
+  font-size: 1rem;
+}
+#history {
+  border-color: #aabbbd;
+}
+#history li {
+  border-color: #d4dcda;
+}
+@media (min-width: 801px) and (max-width: 970px) {
+  .intro p {
+    max-width: 315px;
+  }
+  .hero img {
+    width: 51%;
+  }
+  .start h2 {
+    font-size: 1.4rem;
+  }
+  #verify {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 800px) {
+  header {
+    height: 72px;
+  }
+  .network {
+    display: none;
+  }
+  .intro {
+    padding: 24px 6% 0;
+    width: 100%;
+  }
+  .intro h1 {
+    font-size: clamp(2rem, 9.8vw, 3.1rem);
+    margin: 14px 0;
+  }
+  .intro p {
+    font-size: 0.94rem;
+    max-width: 95%;
+  }
+  .line {
+    font-size: 0.7rem;
+  }
+  .hero img {
+    position: relative;
+    display: block;
+    width: 83%;
+    margin: -10px 0 0 auto;
+  }
+  .way {
+    font-size: clamp(0.66rem, 2.9vw, 0.82rem);
+    min-height: 46px;
+  }
+  .start:not(.invited) article {
+    padding: 16px 6% 20px;
+  }
+  .start h2 {
+    font-size: 1.35rem;
+    margin-bottom: 12px;
+  }
+  .ownership {
+    font-size: 0.8rem;
+  }
+  .ownership b {
+    display: block;
+  }
+  .trip .bar h2 {
+    font-size: 1.22rem;
+  }
+  .connection b {
+    font-size: 0.85rem;
+  }
+  #digits {
+    letter-spacing: 0.06em;
+    padding-inline: 6px;
+  }
+  #verify button {
+    font-size: 0.91rem;
+    padding-inline: 9px;
+  }
+}
+@media (max-width: 360px) {
+  .way span:not(:last-child)::after {
+    margin: 0 3px;
+    width: 1.8vw;
+  }
+  .way {
+    font-size: 0.61rem;
+  }
+  .renew {
+    flex-direction: column;
+    gap: 0;
+  }
+  #verify {
+    flex-direction: column;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mapPin .target {
+    transition: fill 0.16s;
+  }
+  .steps .passed b {
+    animation: stopIn 0.35s ease-out;
+  }
+  @keyframes stopIn {
+    from {
+      transform: scale(0.82);
+    }
+    to {
+      transform: scale(1);
+    }
+  }
+}
+/* The curb wraps into the edge of the poster at every width. */
+@media (max-width: 800px) {
+  .hero img {
+    margin-top: 0;
+  }
+}

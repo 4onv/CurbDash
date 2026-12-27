@@ -4,9 +4,9 @@ const stops = {
   B: [433, 126, "Glass canopy"],
   C: [335, 292, "Pine courtyard"],
 };
-function atlas(doors) {
+function atlas(doors, role, enabled) {
   const tree = (x, y) => `<use href="#fir" x="${x}" y="${y}"/>`;
-  return `<svg class="atlas" viewBox="0 0 560 380" role="img" aria-label="Illustrative campus. A at the west clock tower, B at the east glass canopy, C beside the south pine courtyard.">
+  return `<svg class="atlas" viewBox="0 0 560 380" role="group" aria-label="Illustrative campus. A at the west clock tower, B at the east glass canopy, C beside the south pine courtyard.">
  <defs>
  <g id="fir"><ellipse rx="12" ry="6" fill="#a6c9ce"/><path d="M0 -28L-11 -6H-6L-14 1H14L6 -6H11Z" fill="#286766"/><path d="M0 -28L-9 -11L0 -15L9 -11Z" fill="white"/></g>
  <pattern id="snow" width="92" height="65" patternUnits="userSpaceOnUse"><circle cx="8" cy="6" r="2.6" fill="white"/><circle cx="61" cy="52" r="1.6" fill="white"/></pattern>
@@ -61,7 +61,8 @@ function atlas(doors) {
            : driver
              ? "#154c96"
              : "#243c54";
-     return `<g transform="translate(${x} ${y})" text-anchor="middle" fill="white" font-weight="800">
+     return `<g ${enabled ? `class="mapPin" tabindex="0" role="button" aria-label="Choose entrance ${letter}, ${stops[letter][2]}" aria-pressed="${doors[role] === letter}" id="pin${letter}" data-door="${letter}" data-op="door"` : ""} transform="translate(${x} ${y})" text-anchor="middle" fill="white" font-weight="800">
+ <circle class="target" r="37" fill="transparent"/>
  ${caption ? `<circle class="halo" r="34" fill="${fill}" opacity=".18"/>` : ""}
  <circle r="23" fill="${fill}" stroke="white" stroke-width="4"/>
  <text y="8" font-size="23">${letter}</text>
@@ -72,7 +73,10 @@ function atlas(doors) {
 
 const descriptions = {
   created: "opened the room",
-  joined: "paired",
+  requested: "requested access",
+  joined: "verified the driver",
+  rotated: "replaced driver access",
+  timedOut: "Pairing request expired",
   door: "selected",
   park: "confirmed parking",
   received: "device received the update",
