@@ -55,6 +55,8 @@ python3 -m playwright install chromium
 npm run verify
 ```
 
+Run `npm run smoke` for a separate [loopback HTTPS test](deploy/README.md#run-the-https-smoke-test) with Caddy and OpenSSL. It exercises the managed deployment configuration and a real database restart.
+
 For a compatible local Chromium executable, set CHROMIUM_PATH. Set PREVIEW=1 for screenshots. The browser scripts also accept CURBDASH_URL for an isolated local test server. Use fictional data only.
 
 ```sh
@@ -73,4 +75,4 @@ A room link grants permission to request pairing. Approval, parking, device rece
 
 Do not use this demo for actual care or a real pickup. It cannot verify identity, physical presence, road conditions or that a human saw a message. Use the driver screen only while parked. If updates stop, wait indoors and check directly. No diagnosis, medical advice, live tracking, accounts, free text or patient records. No clinical validation or measured benefit to patients is claimed.
 
-Kun selected the concept and name and supplied the CurbDash logo. OpenAI Codex assisted with research, design, implementation, the original SVG winter scene and campus diagram, review, tests and documentation. The running app uses no AI service. See [design references and context](docs/demo.md#design-notes).
+Kun selected the concept and name and supplied the CurbDash logo. OpenAI Codex assisted with research, design, implementation, the original SVG winter scene and campus diagram, review, tests, documentation, abstract drafting and recording automation. The running app uses no AI service. See [design references and context](docs/demo.md#design-notes).

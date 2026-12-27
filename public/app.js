@@ -85,7 +85,30 @@ let state,
   last = 0,
   previous = "",
   offline = true;
+// Keep a single live alert next to whichever entry form needs attention.
+function resetAlert() {
+  for (const input of main.querySelectorAll('[aria-describedby="error"]')) {
+    input.removeAttribute("aria-describedby");
+    input.removeAttribute("aria-invalid");
+  }
+  if (main.contains(error)) main.before(error);
+  error.textContent = "";
+}
+function entryAlert(action, message, invalid = true) {
+  resetAlert();
+  const field = $(action === "join" ? "#join input" : "#pass");
+  if (field) {
+    if (action === "join") $("#join").before(error);
+    else field.after(error);
+    field.setAttribute("aria-describedby", "error");
+    if (invalid) field.setAttribute("aria-invalid", "true");
+    field.focus({ preventScroll: true });
+  }
+  error.textContent = message;
+  error.scrollIntoView({ block: "center" });
+}
 function home(message = "") {
+  resetAlert();
   main.innerHTML = `<section class="hero">
   <div class="intro"><small class="line"><b>01</b>PINEVIEW &nbsp; / &nbsp; WINTER PICKUP</small>
   <h1>Wait inside.<br><em>Meet at the curb.</em></h1>
@@ -100,13 +123,18 @@ function home(message = "") {
   </section>
   <div class="ownership"><b>Two people. Twenty minutes.</b> Either person can erase a verified pickup. No sign-in or tracking.</div>`;
   error.textContent = message;
-  if (message) $("#announce").textContent = message;
+  if (message) {
+    error.tabIndex = -1;
+    error.focus();
+  }
+  $(".start").oninput = () => {
+    if (main.contains(error)) resetAlert();
+  };
   $("#create").onsubmit = (e) => {
     e.preventDefault();
     const pass = $("#pass")?.value.trim().toLowerCase();
     if (locked && !valid(pass)) {
-      error.textContent = "Enter the 32 characters from your rider pass.";
-      $("#pass").focus();
+      entryAlert("create", "Enter the 32 characters from your rider pass.");
       return;
     }
     send("create", { pass });
@@ -119,7 +147,7 @@ function home(message = "") {
       .replace(/\s/g, "")
       .toLowerCase();
     if (!valid(id))
-      error.textContent = "Enter all 32 characters of the pickup code.";
+      entryAlert("join", "Enter all 32 characters of the pickup code.");
     else send("join", { id });
   };
   if (incoming) {
@@ -133,8 +161,7 @@ function home(message = "") {
     $("#join input").focus();
     $("#join input").select();
     if (!valid(incoming))
-      error.textContent =
-        "This invitation is incomplete. Ask for another link.";
+      entryAlert("join", "This invitation is incomplete. Ask for another link.");
   }
 }
 
@@ -235,8 +262,8 @@ function render() {
   } else if (mismatch) {
     title = "Different entrances";
     detail = driver
-      ? "Check the rider’s door before switching."
-      : "Wait inside. Your parked driver can switch doors.";
+      ? "Parking blocked. Check the rider’s door."
+      : "Wait inside. Parking is blocked until doors match.";
   } else if (!matched) {
     title = doors[role]
       ? "Waiting for " + (driver ? "rider" : "driver")
@@ -356,10 +383,10 @@ function render() {
         : ""
     }
     ${waitForPin ? `<form id="verify"><input aria-label="Driver pairing number" id="digits" data-rev="${s.version}" inputmode="numeric" pattern="[0-9]{6}" autocomplete="off" required maxlength="6" placeholder="6 digits"><button class="primary">Verify driver</button></form><p role="alert" id="pinError"></p>` : ""}
-    ${restricted && !stale ? `<b id="pin">${s.challenge}</b>` : ""}
+    ${restricted && !stale ? `<b id="pin" role="img" aria-label="Pairing digits ${s.challenge.split("").join(" ")}">${s.challenge}</b>` : ""}
     ${!stale && !s.paired && !restricted ? `<div class="renew"><span id="linkClock"></span><button data-op="rotate" id="rotate">${waitForPin ? "Reject & replace" : expiredLink ? "New invitation" : "Replace link"}</button></div>` : ""}
     ${dock ? `<div class="actionDock"><small>${driver ? "Parked use only" : "Rider · " + names[a]}</small>` : ""}
-    ${driver && mismatchView ? `<button class="primary" id="match" data-op="door" data-door="${peer}">Switch to ${peer} · ${names[peer]}</button>` : ""}
+    ${driver && mismatchView ? `<button class="primary" id="match" data-op="door" data-door="${peer}">Switch to ${landmark(peer)}</button>` : ""}
     ${op ? `<button class="primary" id="${op === "finish" ? "finish" : "action"}" data-op="${op}">${label}</button>` : ""}
     ${dock ? "</div>" : ""}
     ${!blocked && !done && s.stage !== "waiting" ? '<div class="count"><p id="fresh"></p><button id="reset" data-op="reset">Cancel arrival</button></div>' : ""}
@@ -489,13 +516,13 @@ async function send(action, extra = {}) {
     return;
   }
   busy = true;
-  if (action !== "poll") error.textContent = "";
+  if (action !== "poll") resetAlert();
   const start = Date.now();
   if (!navigator.onLine) {
     busy = false;
     failed = true;
     offline = true;
-    if (!session) error.textContent = "Offline. Reconnect and try again.";
+    if (!session) entryAlert(action, "Offline. Reconnect and try again.", false);
     render();
     return;
   }
@@ -546,12 +573,8 @@ async function send(action, extra = {}) {
     if (response.status === 401) {
       forget();
       starting = null;
-      error.textContent =
-        "Pass already used, missing or expired. Use a fresh rider pass.";
-      if ($("#pass")) {
-        $("#pass").value = "";
-        $("#pass").focus();
-      }
+      if ($("#pass")) $("#pass").value = "";
+      entryAlert(action, "Pass used or expired. Use a fresh rider pass.");
       return;
     }
     if ([403, 421].includes(response.status)) {
@@ -579,14 +602,20 @@ async function send(action, extra = {}) {
           "This room has ended, expired or access was revoked. Ask the rider for a new link.",
         );
       else
-        error.textContent =
-          "Room not found, already paired or expired. Ask for a fresh link.";
+        entryAlert(action, "Room not found, paired or expired. Ask for a fresh link.");
       return;
     }
     if (response.status === 422) {
       if ($("#pinError")) {
         $("#pinError").textContent =
           "Numbers don’t match. Check with your driver or replace the link.";
+        $("#digits").setAttribute("aria-invalid", "true");
+        $("#digits").setAttribute("aria-describedby", "pinError");
+        $("#digits").oninput = (event) => {
+          event.target.removeAttribute("aria-invalid");
+          event.target.removeAttribute("aria-describedby");
+          $("#pinError").textContent = "";
+        };
         $("#digits").select();
       }
       return;
@@ -656,8 +685,7 @@ async function send(action, extra = {}) {
     failed = true;
     offline = true;
     if (!session)
-      error.textContent =
-        "Could not connect. Check your network and try again.";
+      entryAlert(action, "Could not connect. Check your network and try again.", false);
     else if (action !== "poll")
       error.textContent =
         "Update unconfirmed. Check status after reconnecting.";

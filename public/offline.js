@@ -1,5 +1,5 @@
 // Cache only the public shell. Never cache an API request, response or invite.
-const name = "curbdash-shell-v9";
+const name = "curbdash-shell-v10";
 const files = [
   "/",
   "/style.css",

@@ -10,6 +10,7 @@
     "stress": "node stress.js",
     "test": "node --test",
     "verify": "python3 -u verify.py",
+    "smoke": "python3 -u smoke.py",
     "soak": "node soak.js"
   }
 }

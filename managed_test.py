@@ -53,6 +53,8 @@ def match(a,b,code,left,right):
     assert "#" not in b.url
     b.locator("#join button").tap()
     title(b,"Your pairing number")
+    pin=b.locator("#pin")
+    expect(pin).to_have_accessible_name("Pairing digits "+" ".join(pin.inner_text()))
     title(a,"Check your driver")
     a.locator("#digits").fill(b.locator("#pin").inner_text())
     a.locator("#verify button").tap()
@@ -157,7 +159,23 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
         a.locator("#pass").fill("0"*32)
         a.locator("#start").tap()
         expect(a.locator("#error")).to_contain_text("fresh rider pass")
+        for screen,selector in ((a,"#pass"),(b,"#join input")):
+            if screen==b:
+                b.locator(selector).fill("0"*32)
+                b.locator("#join button").tap()
+                expect(b.locator("#error")).to_contain_text("fresh link")
+            field=screen.locator(selector)
+            expect(field).to_be_focused()
+            expect(field).to_have_attribute("aria-invalid","true")
+            expect(field).to_have_attribute("aria-describedby","error")
+            for item in (field,screen.locator("#error")):
+                expect(item).to_be_in_viewport(ratio=1)
+            field.fill("1")
+            expect(screen.locator("#error")).to_be_empty()
+            expect(field).not_to_have_attribute("aria-invalid","true")
         match(a,b,first,"A","B")
+        expect(b.locator("#announce")).to_contain_text("Parking blocked")
+        expect(b.locator("#match")).to_contain_text("Clock tower")
         title(a,"Different entrances")
         preview(a,"mobile-rider")
         preview(b,"mobile-driver")
