@@ -1698,3 +1698,15 @@ summary {
     font-size: 0.92rem;
   }
 }
+
+#demo:not([hidden]) {display:flex;gap:6px;align-items:center;padding:7px 0;border-bottom:1px solid #8595a2}
+#demo button {min-height:44px; padding:8px 15px;border-radius:6px;font-size:.92rem}
+#demo button[hidden] {display:none}
+#demo #switch {background:#0d2c41;color:white}
+#demo #restart {margin-left:auto;background:transparent;text-decoration:underline}
+body:has(.paired) header {display:none}
+#example {width:100%;color:white;background:#122f44;border-radius:8px;min-height:56px}
+.start article p {margin:0 0 15px;color:#314b60}
+footer a {display:inline-flex;align-items:center;margin-top:10px}
+@media (max-width:520px){#demo button {font-size:.85rem;padding:8px}#demo{gap:3px}}
+@media (max-width:355px){#demo button {font-size:.8rem;padding:6px}}

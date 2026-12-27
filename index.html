@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>CurbDash · Interactive pickup preview</title>
+    <link rel="stylesheet" href="style.css" />
+    <link rel="icon" href="header.png" />
+    <link rel="modulepreload" href="atlas.js" />
+    <link rel="modulepreload" href="landmarks.js" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <nav id="demo" aria-label="Pickup preview" hidden>
+      <button id="switch">Switch role</button>
+      <button id="closure">Close A</button>
+      <button id="restart">Reset</button>
+    </nav>
+    <header>
+      <img src="header.png" alt="CurbDash" width="185" height="62" /><span
+        class="network"
+        >PINEVIEW &nbsp; / &nbsp; PREVIEW</span
+      ><button id="help">How it works <span>?</span></button>
+    </header>
+    <div id="announce" role="status"></div>
+    <p role="alert" id="error"></p>
+    <main><noscript>Enable JavaScript to pair two screens.</noscript></main>
+    <footer>
+      Fictional pickup · This tab only · No GPS or live messages<br><a href="https://github.com/4onv/CurbDash" target="_blank" rel="noopener">Full app on GitHub ↗</a>
+    </footer>
+    <dialog aria-labelledby="guide">
+      <form method="dialog">
+        <h2 id="guide">Try a winter pickup</h2>
+        <p>Play both roles in one browser. This preview starts after pairing. It sends no pickup data and clears when you refresh.</p>
+        <p><b>1. Pick a landmark.</b> Choose A as the rider. Switch to Driver and choose B to see the mismatch.</p>
+        <p><b>2. Match and report.</b> Switch the driver’s choice to A. Confirm parking separately. Only use the driver screen when parked.</p>
+        <p><b>3. Try a closure.</b> Close A. The arrival clears. Choose C on both screens, then report parking again.</p>
+        <p><b>4. Respond.</b> Switch to Rider to see the report. Head out, then confirm the fictional meeting. Check the timeline for each step.</p>
+        <p>The full app on GitHub uses a server and two independently paired browsers. This demonstration uses memory in one tab.</p>
+        <button class="primary">Got it</button>
+      </form>
+    </dialog>
+  </body>
+</html>
