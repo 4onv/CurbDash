@@ -145,7 +145,7 @@ export function atlas(doors, role, enabled, unavailable) {
              : "#102c43";
      const control =
        enabled && !closed
-         ? `class="mapPin" tabindex="0" role="button" aria-label="Choose entrance ${letter}, ${stop.landmark}" aria-pressed="${doors[role] === letter}" id="pin${letter}" data-door="${letter}" data-op="door"`
+         ? `class="mapPin" tabindex="0" role="button" aria-label="Choose entrance ${letter}, ${stop.landmark}${caption ? ", selected by " + caption.toLowerCase() : ""}" aria-pressed="${doors[role] === letter}" id="pin${letter}" data-door="${letter}" data-op="door"`
          : `role="img" aria-label="${letter} · ${stop.landmark} ${caption}"`;
      return `<g ${control} transform="translate(${x} ${y})" text-anchor="middle" fill="#fff" font-weight="800">
  <rect class="target" x="-50" y="-46" width="100" height="104" rx="22" fill="transparent"/>
@@ -181,7 +181,7 @@ export function trail(events) {
     .reverse()
     .map(
       ({ who, t, event, door }) =>
-        `<li><time>${new Date(t).toLocaleTimeString("en-GB")}</time><div>${who === "system" ? "" : who === "driver" ? "Driver " : "Rider "}${descriptions[event]}${door ? " · " + door : ""}</div></li>`,
+        `<li><time>${new Date(t).toLocaleTimeString("en-GB")}</time><div>${who === "system" ? "" : who === "driver" ? "Driver " : "Rider "}${descriptions[event]}${door ? " · " + door + " · " + entrances[door].landmark : ""}</div></li>`,
     )
     .join("");
 }

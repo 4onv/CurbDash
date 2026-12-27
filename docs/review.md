@@ -1,6 +1,14 @@
+# Final phone review against 597c71f
+
+The fixed bottom action could obscure part of an entrance row in the 390 px driver capture. The new layout shows the action, diagram and all three rows at 390 × 844. The test scrolls and hit-tests the controls at ten viewport sizes. At 568 × 320 the action and diagram fit side by side. The parked-only reminder stays visible above the decision.
+
+After a closure both people see the remaining open landmarks without an automatic selection. Current state, timeline entries and accessibility announcements name the door or landmark. A browser can switch from the diagram to a larger text list with a keyboard. Keyboard order follows the diagram and list on narrow screens.
+
+A successful but delayed response used to be trusted if it arrived during a live session. The client now discards a different room, different role, lower revision or same-revision reversal of an established receipt without extending freshness. The test saves the real first pickup's parked response, closes A during an acknowledgment, then supplies the old response during a poll. It repeats the injection during a new pickup and checks the displayed status and distinct delivery events. These checks supplement server-side freshness controls. There is no cryptographic signature on snapshots, and the client depends on a trusted origin and server.
+
 # Venue and coordination review against 798fac0
 
-The earlier mismatch screen placed a large warning before the choices and buried the map on mobile. It also used the rider's accent colour on the driver's selected row even when the map used blue. The new map comes before the list on phones. Its clock tower, canopy and pine courtyard are drawn in the repository. The two roles have consistent text, letter and colour cues. The next action stays visible in portrait, with bottom scroll space for keyboard focus. Short landscape screens use a side-by-side layout.
+The earlier mismatch screen placed a large warning before the choices and buried the map on mobile. It also used the rider's accent colour on the driver's selected row even when the map used blue. The new map comes before the list on phones. Its clock tower, canopy and pine courtyard are drawn in the repository. The two roles have consistent text, letter and colour cues. The action sits immediately after the decision in normal page flow. No fixed bar covers the choices. A large-text mode hides the road drawing and expands the same entrance controls. Short landscape screens use a side-by-side layout.
 
 The restricted rehearsal exposed two problems the ordinary demo missed. The driver form initially read the new rider-pass field instead of the invitation. The input is now scoped to the correct form. A second pickup also exposed a stale deletion attempt just as the other participant changed their selection. A stale mutation is rejected and the error receives focus. The browser test waits for both decisions before deleting. It also confirms that the new room receives no previous events.
 

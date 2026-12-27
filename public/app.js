@@ -6,6 +6,8 @@ const names = Object.fromEntries(
 );
 const describe = (letter) => entrances[letter].landmark;
 let resumeAt = 0;
+let listMode = false;
+const landmark = (letter) => letter + " · " + describe(letter);
 const $ = (selector) => document.querySelector(selector);
 const main = $("main");
 const error = $("#error");
@@ -136,6 +138,21 @@ function home(message = "") {
   }
 }
 
+// Match keyboard traversal to the diagram and list on the narrow layout.
+const singleColumn = matchMedia(
+  "(max-width: 559px), (max-width: 800px) and (min-height: 530px)",
+);
+function placeFigure() {
+  const figure = $(".paired figure");
+  if (!figure) return;
+  const focused = figure.contains(document.activeElement)
+    ? document.activeElement
+    : null;
+  if (singleColumn.matches) $(".signal").after(figure);
+  else if (figure.parentElement !== $("aside")) $("aside").prepend(figure);
+  focused?.focus({ preventScroll: true });
+}
+singleColumn.addEventListener("change", placeFigure);
 function render() {
   if (!session) return;
   const { role, id } = session;
@@ -145,7 +162,11 @@ function render() {
   const unavailable = s.unavailable || [];
   const closure =
     s.events?.at(-1)?.event === "closed" ? s.events.at(-1).door : null;
-  const suspended = unavailable.length === Object.keys(entrances).length;
+  const available = Object.keys(entrances).filter(
+    (letter) => !unavailable.includes(letter),
+  );
+  const suspended = available.length === 0;
+  const alternatives = available.map(landmark).join("   /   ");
   const a = doors.rider,
     b = doors.driver;
   const mismatch = a && b && a !== b;
@@ -208,10 +229,9 @@ function render() {
       ? "Entrance " + closure + " closed"
       : "Choose again";
     detail =
-      "Previous selection cleared. " +
-      (driver
-        ? "Choose another open entrance while parked."
-        : "Wait inside and choose an open entrance.");
+      "No active arrival. " +
+      (driver ? "Stay parked." : "Wait inside.") +
+      " Agree on a door.";
   } else if (mismatch) {
     title = "Different entrances";
     detail = driver
@@ -221,7 +241,13 @@ function render() {
     title = doors[role]
       ? "Waiting for " + (driver ? "rider" : "driver")
       : "Choose your entrance";
-    detail = "Both people need to pick the same door.";
+    detail =
+      a || b
+        ? (a ? "Rider" : "Driver") +
+          " chose " +
+          landmark(a || b) +
+          ". No parking report yet."
+        : "Both people need to pick the same door.";
   } else if (s.stage === "parked") {
     title = driver
       ? s.delivered
@@ -230,9 +256,13 @@ function render() {
       : "Driver parked at " + a;
     detail = driver
       ? s.delivered
-        ? "Device confirmed delivery. Waiting for the rider to respond."
-        : "Waiting for the rider’s device to confirm delivery."
-      : "Your driver confirmed " + names[a] + ". Respond when ready.";
+        ? "Delivery confirmed at " +
+          landmark(a) +
+          ". Awaiting the rider’s reply."
+        : "Reported parking at " + landmark(a) + ". Awaiting device receipt."
+      : "Your driver reported parking at the " +
+        describe(a).toLowerCase() +
+        ". Respond when ready.";
     if (!driver) {
       op = "ack";
       label = "I’m heading to door " + a;
@@ -244,8 +274,8 @@ function render() {
         ? "Driver notified"
         : "Response sent";
     detail =
-      "Meet at " +
-      names[a] +
+      "Meeting point " +
+      landmark(a) +
       ". " +
       (driver ? "Stay parked." : "Confirm once you’re together.");
     if (!driver) {
@@ -255,9 +285,9 @@ function render() {
   } else {
     title = driver ? "Same door confirmed" : "Wait inside";
     detail = driver
-      ? "Confirm only when parked at " + names[a] + "."
+      ? "Confirm only when parked at " + landmark(a) + "."
       : "You both chose " +
-        names[a] +
+        landmark(a) +
         ". Your driver hasn’t confirmed parking.";
     if (driver) {
       op = "park";
@@ -303,7 +333,10 @@ function render() {
     const route = (side, letter) =>
       `<div class="stop ${side}"><b>${letter}</b><div><small>${side}</small><span>${describe(letter)}</span></div></div>`;
     const dock = op || (driver && mismatchView);
-    main.innerHTML = `<section class="trip ${s.paired && !stale ? "paired" : ""} ${driver ? "driving" : "riding"} ${dock ? "hasAction" : ""}">
+    const showAlternatives =
+      closure && !suspended && s.paired && !stale && !done;
+    const toggleMap = !done && s.paired && !stale;
+    main.innerHTML = `<section class="trip ${listMode && toggleMap ? "listMode" : ""} ${s.paired && !stale ? "paired" : ""} ${driver ? "driving" : "riding"} ${dock ? "hasAction" : ""}">
     <div class="bar"><div><small>PINEVIEW CANCER CENTRE</small><h2>${driver ? "Driver" : "Rider"} pickup</h2></div><div class="connection"><b>${connected}</b><span id="time"></span></div></div>
     ${driver ? '<p class="parkOnly">Parked only · Put phone away to drive.</p>' : ""}
     ${!stale && !restricted ? progress(s, matched) : ""}
@@ -313,8 +346,9 @@ function render() {
     <article class="signal ${stale || (!done && (mismatch || (s.paired && !s.online))) ? "warn" : done || s.stage !== "waiting" ? "good" : ""}">
     <div class="message"><h1 tabindex="-1" id="status">${title}</h1>
     ${mismatchView ? `<div class="compare">${route("rider", a)}<i aria-hidden="true">≠</i>${route("driver", b)}</div>` : ""}
-    <p>${detail}</p></div>
-    ${!stale && reason && s.online ? `<p class="reason">${reason}. Confirm parking again.</p>` : ""}
+    <p>${detail}</p>
+    ${showAlternatives ? `<p class="alternatives"><b>Open now</b> ${alternatives}</p>` : ""}</div>
+    ${!stale && reason && s.online && !closure ? `<p class="reason">${reason}. Confirm parking again.</p>` : ""}
     ${
       !stale && s.invite
         ? `<div class="pair"><button id="copy" data-op="copy">Copy link</button><a href="#${s.invite}" target="_blank" rel="noopener">Open driver tab ↗</a></div>
@@ -364,7 +398,7 @@ function render() {
     <aside>${
       stale || restricted
         ? ""
-        : `<figure><div class="atlasHead"><b>Pickup loop</b><small>PINEVIEW / 01</small></div>${atlas(doors, role, !done && !waitForPin, unavailable)}<figcaption>${done || waitForPin ? "Fictional map" : "Select A, B or C on the map"} · No live tracking</figcaption></figure>
+        : `<figure><div class="atlasHead"><b>Pickup loop <small>· No GPS</small></b>${toggleMap ? `<button id="mapMode" aria-controls="diagram" aria-expanded="${!listMode}">${listMode ? "Show map" : "Large text list"}</button>` : "<small>PINEVIEW / 01</small>"}</div><div id="diagram" ${toggleMap && listMode ? "hidden" : ""}>${atlas(doors, role, !done && !waitForPin, unavailable)}<figcaption>${done || waitForPin ? "Fictional map" : "Select A, B or C on the map"} · No live tracking</figcaption></div></figure>
     <details id="history" ${expanded ? "open" : ""}><summary id="log">Pickup timeline</summary><ol>${trail(s.events)}</ol></details>
     <details id="privacy" ${privacy ? "open" : ""}><summary id="policy">Access & deletion</summary><p>The rider controls invitations. Both verified participants can end the room and erase the shared timeline. The server stores doors, roles and times until expiry. Your browser stores the access key for this tab. Closing the tab can lose access.</p>
     ${!driver && s.paired && !done ? '<button data-op="rotate" id="replace">Remove driver & replace link</button>' : ""}</details>`
@@ -372,6 +406,18 @@ function render() {
     </div>
     ${stale || restricted ? '<button data-op="leave">Forget access on this tab</button>' : '<button id="end" data-op="end">' + (done ? "Delete room for both" : "End for both") + "</button>"}
     </section>`;
+    placeFigure();
+    if ($("#mapMode"))
+      $("#mapMode").onclick = () => {
+        listMode = !listMode;
+        $(".trip").classList.toggle("listMode", listMode);
+        $("#diagram").hidden = listMode;
+        $("#mapMode").setAttribute("aria-expanded", String(!listMode));
+        $("#mapMode").textContent = listMode ? "Show map" : "Large text list";
+        $("#announce").textContent = listMode
+          ? "Map hidden. Large entrance list available."
+          : "Map visible. The entrance list is also available.";
+      };
     if ($("#verify"))
       $("#verify").onsubmit = (e) => {
         e.preventDefault();
@@ -381,8 +427,11 @@ function render() {
     $("#announce").textContent =
       title +
       ". " +
-      (mismatchView ? "Rider " + a + ", driver " + b + ". " : "") +
+      (mismatchView
+        ? "Rider " + landmark(a) + ", driver " + landmark(b) + ". "
+        : "") +
       detail +
+      (showAlternatives ? " Open entrances " + alternatives + "." : "") +
       (unavailable.length && !stale
         ? " Closed: " + unavailable.join(", ")
         : "");
@@ -418,6 +467,7 @@ function render() {
 }
 
 function leave(message) {
+  listMode = false;
   forget();
   deadline = 0;
   failed = false;
@@ -557,6 +607,19 @@ async function send(action, extra = {}) {
     const data = await response.json();
     failed = false;
     if (session !== original) return;
+    if (action === "end" && data.closed !== true) throw Error();
+    if (session && action !== "end") {
+      // A delayed snapshot cannot revive a closed entrance, erase a receipt
+      // or replace the current session. Discard it without extending freshness.
+      if (
+        data.id !== session.id ||
+        data.role !== session.role ||
+        !Number.isSafeInteger(data.version) ||
+        data.version < state?.version ||
+        (data.version === state?.version && state?.delivered && !data.delivered)
+      )
+        return;
+    }
     if (action === "end")
       return leave(
         "Room ended. Shared pickup history deleted for both people.",

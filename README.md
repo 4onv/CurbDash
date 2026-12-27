@@ -34,6 +34,8 @@ An operator can close a pickup point for snow clearance. When A closes, a driver
 
 <table><tr><td width="33%"><img src="docs/phone-driver.png" alt="Parked driver comparing the clock tower and glass canopy"></td><td width="33%"><img src="docs/closure.png" alt="A is closed, its marker has no action and the previous arrival has cleared"></td><td width="33%"><img src="docs/phone-rider.png" alt="Rider sees different entrances with both landmarks above the fold"></td></tr></table>
 
+For a larger view without the campus drawing, choose **Large text list** above the map. The same open entrances and landmarks remain selectable. [See the large text view](docs/large-list.png) and [short landscape layout](docs/landscape.png).
+
 For the restricted exercise, [issue single-use passes and close a door](deploy/README.md). It runs on loopback with a private database. Anonymous creation is available in local mode for quick judging. The managed launcher requires a dedicated HTTPS origin. No public deployment has been made.
 
 Read the [HTTP contract](docs/api.md), [architecture and benchmarks](docs/engineering.md) and [design and failure review](docs/review.md).
@@ -59,7 +61,7 @@ For a compatible local Chromium executable, set CHROMIUM_PATH. Set PREVIEW=1 for
 npm run soak -- 1
 ```
 
-Each round lasts approximately three minutes. Twelve pickups use 24 independent credentials against a separate Node process. A round includes a dropped driver heartbeat, signal expiry, a forced process kill, fresh reports, completion and deletion. Eight or more rounds also exercise an unattended room's real 20-minute deadline. No production service is contacted.
+The [published 60-round log](docs/soak-checkpoint.jsonl) ends with 720 completed pickups, zero remaining rooms and a successful SQLite integrity check. See [test scope and build provenance](docs/engineering.md#unaccelerated-retention-storage-capacity-and-sustained-service). Each round lasts approximately three minutes. Twelve pickups use 24 independent credentials against a separate Node process. A round includes a dropped driver heartbeat, signal expiry, a forced process kill, fresh reports, completion and deletion. Eight or more rounds also exercise an unattended room's real 20-minute deadline. No production service is contacted.
 
 For a separate one-hour test of real signal, completed-room, active-room and admission-pass deadlines, run `python3 lifetime_test.py`. See the [retention and load evidence](docs/engineering.md#unaccelerated-retention-storage-capacity-and-sustained-service).
 

@@ -1350,44 +1350,6 @@ footer {
     line-height: 1.28;
   }
 }
-@media (max-width: 800px) and (min-height: 530px) {
-  .actionDock {
-    position: fixed;
-    left: 0;
-    bottom: 0;
-    width: 100%;
-    background: var(--ink);
-    padding: 7px max(4%, env(safe-area-inset-left))
-      calc(10px + env(safe-area-inset-bottom));
-    z-index: 5;
-    box-shadow: 0 -3px 12px #11253725;
-  }
-  .actionDock small {
-    display: block;
-    text-align: center;
-    color: white;
-    font-size: 0.72rem;
-    letter-spacing: 0.045em;
-  }
-  .actionDock button.primary {
-    display: flex;
-    margin: 5px auto 0;
-    max-width: 530px;
-    min-height: 50px;
-    background: white;
-    color: var(--ink);
-    border-radius: 6px;
-  }
-  .actionDock button:focus-visible {
-    outline-color: #ffc478;
-  }
-  body:has(.hasAction) {
-    padding-bottom: calc(128px + env(safe-area-inset-bottom));
-  }
-  html:has(.hasAction) {
-    scroll-padding-bottom: calc(128px + env(safe-area-inset-bottom));
-  }
-}
 @media (max-width: 355px) {
   .stop {
     gap: 4px;
@@ -1465,21 +1427,8 @@ footer {
     margin-inline: auto;
   }
 }
-@media (max-width: 800px) and (max-height: 590px) {
-  .hasAction.driving .parkOnly {
-    display: none;
-  }
-  .hasAction.driving .actionDock small::after {
-    content: " · Put phone away to drive";
-  }
-}
-@media (max-height: 529px) {
-  .trip.hasAction.driving .parkOnly {
-    display: block;
-  }
-}
 /* Short landscape screens keep the decision and diagram on one line. */
-@media (min-width: 650px) and (max-height: 529px) {
+@media (min-width: 560px) and (max-height: 529px) {
   body:has(.paired) {
     max-width: 1060px;
   }
@@ -1561,5 +1510,191 @@ footer {
     min-height: 46px;
     padding: 9px 8px;
     margin-top: 8px;
+  }
+}
+
+/* Keep the decision in the normal flow. No overlay can cover a door. */
+html {
+  scroll-padding-block: 10px calc(12px + env(safe-area-inset-bottom));
+}
+.trip button,
+.mapPin,
+summary {
+  scroll-margin-block: 8px;
+}
+.trip .atlasHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 12px;
+}
+.atlasHead b {
+  line-height: 1.25;
+  padding: 9px 0;
+}
+.atlasHead b small {
+  letter-spacing: 0;
+  font: 500 0.77rem system-ui;
+}
+.trip #mapMode {
+  color: white;
+  background: transparent;
+  font-size: 0.85rem;
+  padding: 7px 4px;
+  min-height: 44px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.trip #mapMode:focus-visible {
+  outline-color: #ffc478;
+  outline-offset: -2px;
+}
+.trip .alternatives {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 9px 0;
+  margin-top: 8px;
+  border-block: 1px solid #b1c1c6;
+  font-weight: 700;
+  color: var(--ink);
+}
+.trip .alternatives b {
+  color: #075e4f;
+}
+.trip.listMode .choices button {
+  min-height: 78px;
+  padding: 10px;
+  font-size: 1.14rem;
+  flex-wrap: wrap;
+  row-gap: 3px;
+}
+.trip.listMode .choices small {
+  font-size: 1.05rem;
+  display: block;
+}
+.trip.listMode .choices span {
+  font-size: 0.88rem;
+}
+.trip.listMode .choices strong {
+  width: 42px;
+  line-height: 42px;
+  font-size: 1.35rem;
+}
+.trip.listMode .choices div {
+  flex: 1;
+  min-width: 130px;
+}
+.trip .choices button:focus-visible {
+  outline-offset: 1px;
+}
+@media (max-width: 800px) {
+  .trip.paired .actionDock button {
+    min-height: 48px;
+    margin-top: 9px;
+    padding: 10px 12px;
+  }
+  .paired .atlasHead {
+    padding-inline: 10px;
+  }
+  .paired .atlasHead b {
+    font-size: 0.89rem;
+  }
+  .paired figcaption {
+    display: none;
+  }
+  .paired .choices h2 {
+    font-size: 0.95rem;
+  }
+  .paired:not(.listMode) .choices button {
+    margin: 5px 0;
+    min-height: 49px;
+    padding: 5px 9px;
+  }
+  .paired:not(.listMode) .choices button div {
+    font-size: 0.9rem;
+  }
+  .paired:not(.listMode) .choices strong {
+    width: 32px;
+    line-height: 32px;
+  }
+  .trip .parkOnly {
+    display: block;
+  }
+}
+@media (max-width: 800px) and (max-height: 710px) {
+  .trip .parkOnly {
+    font-size: 0.74rem;
+  }
+  .trip.paired .actionDock button {
+    min-height: 44px;
+    padding: 7px 10px;
+    margin-top: 7px;
+  }
+  .paired .atlas {
+    max-width: clamp(285px, calc(170dvh - 700px), 530px);
+  }
+}
+@media (min-width: 560px) and (max-height: 529px) {
+  .paired .atlas {
+    max-width: min(100%, max(285px, calc(170dvh - 292px)));
+  }
+  .paired .atlasHead b small {
+    display: none;
+  }
+  .trip .parkOnly {
+    font-size: 0.82rem;
+  }
+}
+
+@media (min-width: 560px) and (max-height: 355px) {
+  body:has(.paired) {
+    width: 96%;
+  }
+  body:has(.paired) header {
+    height: 38px;
+  }
+  .paired .bar {
+    margin: 2px 0;
+  }
+  .trip.paired .parkOnly {
+    margin-bottom: 5px;
+    padding: 3px;
+  }
+  .trip.paired .spread {
+    gap: 10px;
+  }
+  .trip.paired .message h1 {
+    font-size: 1.2rem;
+    letter-spacing: -0.04em;
+  }
+  .trip.paired .message p {
+    font-size: 0.78rem;
+  }
+  .trip.paired .compare {
+    margin: 5px 0;
+    padding: 5px 0;
+    gap: 3px;
+  }
+  .paired .stop {
+    gap: 4px;
+  }
+  .paired .stop span {
+    font-size: 0.72rem;
+  }
+  .paired .stop b {
+    width: 26px;
+    font-size: 1rem;
+  }
+  .trip.paired .choices button {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+  .paired .atlasHead {
+    min-height: 44px;
+  }
+  .paired .actionDock .primary {
+    font-size: 0.92rem;
   }
 }
