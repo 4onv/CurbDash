@@ -1,0 +1,7 @@
+.qa/
+node_modules/
+.env*
+home*.png
+*.zip
+__pycache__/
+.DS_Store

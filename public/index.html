@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CurbDash · Winter pickup</title>
+    <link rel="stylesheet" href="style.css" />
+    <link rel="icon" href="CurbDash.png" />
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <img src="CurbDash.png" alt="CurbDash" /><button id="help">
+        How it works <span>?</span>
+      </button>
+    </header>
+    <div id="announce" role="status"></div>
+    <main><noscript>Enable JavaScript to pair two screens.</noscript></main>
+    <p role="alert" id="error"></p>
+    <footer>
+      Fictional cancer centre · Demo only · No GPS or patient records
+    </footer>
+    <dialog aria-labelledby="guide">
+      <form method="dialog">
+        <h2 id="guide">Try a winter pickup</h2>
+        <p>
+          <b>1. Start as the rider.</b> Choose your entrance at the fictional
+          Pineview Cancer Centre. Keep this tab open.
+        </p>
+        <p>
+          <b>2. Pair the driver.</b> Share the code privately or open the driver
+          view in another tab. Select a different door to see the warning.
+        </p>
+        <p>
+          <b>3. Agree on a door.</b> Once parked, the driver confirms arrival.
+          The rider acknowledges, then marks the pickup complete.
+        </p>
+        <p>
+          Rooms last 20 minutes. If updates stop, verify by phone. Never
+          interact while driving. Use fictional scenarios only.
+        </p>
+        <button class="primary">Got it</button>
+      </form>
+    </dialog>
+  </body>
+</html>
