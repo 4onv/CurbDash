@@ -20,13 +20,13 @@ Use **Node.js 24.24 or newer in the 24.x line**. The application uses built-in H
 npm start
 ```
 
-Open [the local pickup desk](http://127.0.0.1:3217). Choose **Start a pickup**, then **Open driver tab** and **Join**. Put the two windows side by side and keep both visible. **Enter the driver’s six-digit number in the rider window and select Verify driver.** In the two-window demo, read it from the other window. With separate participants, use a trusted call to your intended driver. Ignore unexpected numbers. You can also copy the driver link into a separate browser on the same computer. Links expire after three minutes. A pending driver has two minutes to verify. If the wrong person opens a link, select **Reject & replace**. After verification, use **Access & deletion** to remove the driver. This clears the previous history and driver selection while retaining the rider’s entrance and original room deadline.
+Open [the local pickup desk](http://127.0.0.1:3217). Use the driver screen only when parked. Choose **Start a pickup**, then **Open driver tab** and **Join**. Put the two windows side by side and keep both visible. **Enter the driver’s six-digit number in the rider window and select Verify driver.** In the two-window demo, read it from the other window. With separate participants, use a trusted call to your intended driver. Ignore unexpected numbers. You can also copy the driver link into a separate browser on the same computer. Links expire after three minutes. A pending driver has two minutes to verify. If the wrong person opens a link, select **Reject & replace**. After verification, use **Access & deletion** to remove the driver. This clears the previous history and driver selection while retaining the rider’s entrance and original room deadline.
 
 ![The driver chose the glass canopy instead of the clock tower](docs/driver.png)
 
-**Try a mistake first.** Choose A on the rider screen and B on the driver screen. No parking confirmation is possible. Match A, report parking, wait for the device receipt, then acknowledge as the rider. Change to C before completion and watch the previous signal clear. See the [90-second demo and abstract](docs/demo.md).
+**Try a mistake first.** Choose A on the rider screen and B on the driver screen. No parking confirmation is possible. While parked, confirm the switch to A. Report parking separately and wait for the device receipt. As the rider, choose when to head out. Try changing to C before completion to see the previous signal clear. To finish, match doors and repeat the exchange, then confirm **We’re together** only after meeting. **Delete room for both** removes the shared record. **Forget access** while offline only clears the current tab. See the [challenge checklist, recording guide and abstract](docs/demo.md).
 
-<table><tr><td width="27%"><img src="docs/rider.png" alt="Mobile rider matching a door"></td><td><img src="docs/timeline.png" alt="Driver sees the rider response and matching door C with the timestamped timeline"></td></tr></table>
+<table><tr><td width="27%"><img src="docs/rider.png" alt="Mobile rider sees a different entrance and waits inside"></td><td><img src="docs/timeline.png" alt="Driver sees the rider response and matching door C with the timestamped timeline"></td></tr></table>
 
 ## Verify locally
 
@@ -43,6 +43,7 @@ python -m playwright install chromium
 python browser_test.py
 python benchmark.py
 python restart_test.py
+python network_test.py
 ```
 
 The restart test launches and stops its own Node process on loopback port 3299 using a temporary database. Keep that port free. Set CHROMIUM_PATH for a compatible installed executable, CURBDASH_URL for a different local address, or PREVIEW=1 to save screenshots. Run against a local test instance with fictional data only. [Architecture, threat review, deployment and measured results](docs/engineering.md).

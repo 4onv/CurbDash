@@ -1,12 +1,12 @@
 // Cache only the public shell. Never cache an API request, response or invite.
-const name = "curbdash-shell-v3";
+const name = "curbdash-shell-v5";
 const files = [
   "/",
   "/style.css",
   "/app.js",
   "/atlas.js",
   "/winter.svg",
-  "/CurbDash.png",
+  "/header.png",
 ];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(name).then((cache) => cache.addAll(files)));

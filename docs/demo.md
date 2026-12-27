@@ -10,18 +10,35 @@ Each pickup has a short-lived room with two role credentials. SQLite transaction
 
 The demonstration uses a fictional cancer centre. It collects no GPS position or clinical details. Its goal is to reduce uncertainty around a winter pickup. Whether it reduces actual time outdoors remains a question for future research.
 
+## Challenge checklist
+
+[Official event](https://codethecure-winter-hackathon.devpost.com/) · [Rules](https://codethecure-winter-hackathon.devpost.com/rules) · [Source](https://github.com/4onv/CurbDash)
+
+- **Category** — Patient Experience & Support. A winter pickup after oncology care, using fictional data and no treatment advice.
+- **Abstract** — The text above is under 300 words.
+- **Working prototype and source** — Run the two-window exercise in the [README](../README.md). Keep both windows visible. Never test in traffic.
+- **Walkthrough** — Separate 90-second captioned MP4, below the three-minute limit. The organizer still needs an accessible video link with the entry.
+- **Before submitting** — Check the current event rules, eligibility, project dates, teammate permissions and AI disclosure requirements. The README credits AI assistance. No submission has been made. The listed deadline is January 6, 2027 at 00:00 Eastern in Waterloo. Plan to finish before January 5 ends.
+
+| Judging emphasis | What a judge can verify |
+| --- | --- |
+| Technical execution · 35% | Drop the driver connection. The rider loses the parking signal. Rejoining restores doors without reasserting an expired arrival. See [tests and measurements](engineering.md#evidence). |
+| Feasibility and impact · 30% | Run one Node process with SQLite, two browsers and no external APIs. Reduced uncertainty is a design goal. Outdoor wait time and clinical benefit have not been measured. |
+| Relevance · 20% | Door A and door B can mean different winter waits for someone leaving a cancer centre. The rider can stay inside while checking. |
+| Category fit · 15% | The patient retains the decision to leave and confirms the meeting. The driver can only report a stop, never act as the rider. |
+
 ## Ninety-second walkthrough
 
-| Time | Show | Say |
-| --- | --- | --- |
-| 0–12 s | Open two windows from Start a pickup and Open driver tab. Join and enter the driver’s six digits on the rider screen. | “The visit is over. It’s snowing, and both people think they’re at the right door.” |
-| 12–28 s | Rider selects Main lobby. Driver selects East atrium. Point to the clock and canopy. | “The rider means A. The driver means B. They can see the disagreement before anyone heads outside.” |
-| 28–43 s | Match A on the driver screen and confirm parking. Pause for the device receipt. | “The app received the message. The person hasn’t responded yet.” |
-| 43–61 s | In the driver window, use the browser network panel to go offline. Leave the rider screen visible for nine seconds. Restore connectivity. | “The driver lost service. Watch the arrival disappear. Their agreed door stays.” |
-| 61–79 s | Confirm parking again, acknowledge on the rider screen, expand the driver timeline. | “Now the rider has chosen to come out. The timeline explains the gap and the new confirmation.” |
-| 79–90 s | Mark the pickup complete and close the room. | “The pair can erase the pickup immediately. No GPS trail or patient profile was needed.” |
+| Time | What happens in the recording |
+| --- | --- |
+| 0–18 s | A rider opens a room. A parked driver joins by link. The rider verifies the number. Use a trusted call in practice. |
+| 18–35 s | The rider chooses the clock tower at A. The driver chooses the canopy at B. Parking stays blocked until the driver corrects the selection. |
+| 35–41 s | A parking report reaches the rider’s device. The driver can see the receipt before the rider has responded. |
+| 41–59 s | The driver browser goes offline. A static landmark guide remains. Watch the rider’s arrival signal expire and stay cleared on reconnection. |
+| 59–75 s | The driver reconfirms, the rider responds and the driver opens the event timeline. |
+| 75–90 s | The rider confirms the fictional meeting. The driver opens the privacy details. The rider deletes the shared history and both windows return home. |
 
-Keep the trip fictional and both windows visible. The script is a recording plan. A separate captioned short uses paired browser captures with time compressed. No invitation, pairing number or credential appears in it. No competition submission was made.
+The silent recording pairs two actual Chromium contexts in real time. Playwright controls the interface, transfers the invitation and number, accepts browser confirmation dialogs and simulates a network outage. The pairing details are masked for the recording. The call and physical reunion are simulated. This is a local demonstration, not footage of people receiving care.
 
 ## Design notes
 

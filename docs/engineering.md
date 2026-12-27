@@ -34,7 +34,18 @@ Matching is derived from the selections. A poll can acknowledge receipt of the s
 
 ## Reproduce and deploy
 
-For a local restart drill, start the server, pair two windows, match a door and park. Stop the process, keep the tabs open and run npm start again from the same directory. The door pair should persist and the timeline should record the reset. Neither window should show a fresh arrival until the driver reconfirms.
+Run the following POSIX shell commands from the repository with Node 24.24.x on a trusted machine. Choose a new private directory outside the checkout for each demonstration. This prints the path for reuse during the restart drill. No dependency install is needed to serve the app.
+
+```sh
+umask 077
+export HOST=127.0.0.1 PORT=3217
+demo_dir=$(mktemp -d "$HOME/curbdash.XXXXXXXX") || exit 1
+export CURBDASH_DB="$demo_dir/pickup.sqlite"
+printf 'Private database %s\n' "$CURBDASH_DB"
+npm start
+```
+
+From another terminal, check that `curl -fsS http://127.0.0.1:3217/` returns the entry page and that `curl -i http://127.0.0.1:3217/room` returns 404 for a GET. Open the loopback link in two windows. End both roles from one verified window and check the other returns home. Stop with Ctrl+C. For a local restart drill, start the server, pair two windows, match a door and park. Stop the process, keep the tabs open and run npm start again from the same directory. The door pair should persist and the timeline should record the reset. Neither window should show a fresh arrival until the driver reconfirms.
 
 For a controlled demonstration on two devices, run **one** Node process behind an HTTPS reverse proxy. Set HOST=127.0.0.1, PORT=3217 and CURBDASH_DB to an absolute path on a writable private local volume. Default storage is curbdash.sqlite in the process working directory. Make the directory accessible only to the service account. Terminate TLS at the proxy, restrict allowed hosts, pass the root path and /room without rewriting, disable caching and request-body logging, and limit access to demo participants. Open the same HTTPS origin on both devices. A localhost link cannot connect a second device.
 
@@ -46,8 +57,26 @@ On upgrade, active legacy rooms without verification return to rider-only access
 
 Run the commands in the [README](../README.md). The following results were measured in a cloud Linux workspace with Node 24.24.0 and Chromium. Local measurements do not estimate performance on a mobile carrier.
 
-- All 15 Node cases passed. They include twelve simultaneous invitation claims, delivery authorization, duplicate and stale commands, real HTTP requests, timer boundaries, secure deletion checks, abrupt database reopen, concurrent ownership and injected transaction failure.
-- The loopback stress run used a fresh SQLite file, 40 rooms, 80 independent credentials and 680 requests. The suite verified 80 expected conflicts, 80 suppressed retries, unique rooms and matching final event streams. The run took 1,748 ms with a 430 ms request p95. This is a burst test, not a capacity guarantee.
+- All 16 Node cases passed. They include twelve simultaneous invitation claims, delivery authorization, duplicate and stale commands, real HTTP requests, timer boundaries, secure deletion checks, abrupt database reopen, concurrent ownership and injected transaction failure.
+- The loopback stress run used a fresh SQLite file, 40 rooms, 80 independent credentials and 680 requests. The suite verified 80 expected conflicts, 80 suppressed retries, unique rooms and matching final event streams. The run took 1,484 ms with a 475 ms request p95. This is a burst test, not a capacity guarantee.
 - A separate process test stopped the Node server abruptly and reopened its SQLite file. Door B survived. The driver had to reconfirm.
 - Chromium exercised two independent contexts, a 375 × 812 touch viewport and a 1280 × 820 desktop viewport. Width checks covered 320 through 1440 px. Coverage includes wrong verification number, pending driver reload, keyboard map selection, touch selection, offline reload and cache allowlist, a lost HTTP response after commit, cancellation of a mismatched shortcut, revoked access, clearing local credentials and end-for-both.
-- Five fresh browser contexts per viewport measured median navigation load times of 228 ms at 1440 px and 235 ms at 390 px with reduced motion. The reduced-motion run reported a 0 s primary-button transition. The journey also checks that animated marker halos are disabled. Physical phones, assistive technology and patient outcomes remain untested.
+- Five fresh browser contexts per viewport measured median navigation load times of 146 ms at 1440 px and 66 ms at 390 px with reduced motion. The reduced-motion run reported a 0 s primary-button transition. The journey also checks that animated marker halos are disabled. Physical phones, assistive technology and patient outcomes remain untested.
+
+
+### Constrained network
+
+Run `python network_test.py` against a fresh local instance. Chromium emulates 300 ms latency, 1 Mbps down and 0.5 Mbps up in two independent 390 × 844 touch contexts. Both start cold with service workers blocked to isolate transport. The separate browser suite covers the installed offline shell. Timings include browser automation and polling. The tap clock starts before Playwright invokes the control. The final two timings are single observations.
+
+| Measurement | Observations in ms | Median in ms |
+| --- | --- | --- |
+| Navigation to load, original 418,810-byte logo | 4434, 4526 | 4480 |
+| Navigation to load, 36,297-byte header | 1691, 1584 | 1637.5 |
+| Parking tap to rider heading | 864, 960, 1406, 871, 883 | 883 |
+| Same tap to driver seeing the device receipt | 2674, 2765, 3214, 2690, 2707 | 2707 |
+| Driver disconnect to rider signal removal | 8394 | — |
+| Restore network to both views current | 880 | — |
+
+The eight-second peer timeout means that the other screen can briefly display a previous report. On reconnect after this gap, the test checks that the rider cannot act on it. No guarantee of delivery, connection quality or human attention follows from these measurements.
+
+The original supplied PNG stays in the repository. The HTTP allowlist and offline shell use only the smaller header. To regenerate that derivative with ImageMagick 6, run `convert public/CurbDash.png -resize 555x185 -strip -define png:compression-level=9 PNG32:public/header.png` and increment the offline cache version.

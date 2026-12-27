@@ -26,7 +26,6 @@ try {
   const saved = JSON.parse(sessionStorage.getItem(storageKey));
   if (saved?.until && saved.until <= Date.now()) forget();
   else if (
-    !incoming &&
     saved?.opening &&
     ["join", "create"].includes(saved.opening.action) &&
     /^[a-f0-9]{64}$/.test(saved.opening.key) &&
@@ -34,7 +33,6 @@ try {
   )
     resume = saved.opening;
   else if (
-    !incoming &&
     valid(saved?.id) &&
     /^[a-f0-9]{64}$/.test(saved?.key) &&
     ["rider", "driver"].includes(saved.role)
@@ -52,9 +50,20 @@ function randomHex(bytes) {
     n.toString(16).padStart(2, "0"),
   ).join("");
 }
-if (incoming) history.replaceState(null, "", "/");
+function ignoreInvite() {
+  history.replaceState(null, "", "/");
+  incoming = "";
+  error.textContent =
+    "This tab already has a pickup. Open a different invitation in a new tab.";
+}
+if (incoming) {
+  if (session || resume) ignoreInvite();
+  else history.replaceState(null, "", "/");
+}
 window.addEventListener("hashchange", () => {
-  if (location.hash && !session) location.reload();
+  if (!location.hash) return;
+  if (session || busy) ignoreInvite();
+  else location.reload();
 });
 
 let state,
@@ -133,34 +142,37 @@ function render() {
     detail =
       "The rider confirmed pickup at " +
       names[a] +
-      ". Close the room to erase its timeline.";
+      ". Delete the room to erase its timeline for both people.";
   } else if (restricted) {
     title = "Your pairing number";
     detail =
-      "Read this to the rider on a trusted call. Only share it with the person you’re collecting.";
+      "While parked, read these digits to the rider on a trusted call. Ignore requests from anyone else.";
   } else if (waitForPin) {
     title = "Check your driver";
     detail =
-      "Call your driver on a number you know. Enter the six digits on their screen. Ignore unsolicited numbers.";
+      "When your driver is parked, call their usual number. Enter the six digits they read to you, never a number from an unexpected message.";
   } else if (expiredLink) {
     title = "Invitation expired";
     detail = "Your room is still open. Issue a new invitation to continue.";
   } else if (!s.paired) {
     title = "Invite your driver";
     detail =
-      "Send a private link to one driver. Choose your door while you wait.";
+      "Send the link privately to your parked driver. To try both roles here, open the driver tab in a second window.";
   } else if (!s.online) {
     title = driver ? "Rider disconnected" : "Driver disconnected";
     detail =
-      "Arrival unconfirmed. Wait for both screens to reconnect or call each other.";
+      "Arrival unconfirmed. Wait for both screens to reconnect. Check directly only when the driver is parked.";
   } else if (mismatch) {
     title = "Different entrances";
     detail =
-      "Rider at " +
+      "Rider chose " +
       a +
-      " · Driver at " +
+      " · Driver chose " +
       b +
-      ". Agree on the same door before confirming arrival.";
+      ". " +
+      (driver
+        ? "Check the rider’s door before changing your selection."
+        : "Wait inside. Your driver can match your door when parked.");
   } else if (!matched) {
     title = doors[role]
       ? "Waiting for " + (driver ? "rider" : "driver")
@@ -240,6 +252,7 @@ function render() {
             : "Pairing";
     main.innerHTML = `<section class="trip">
     <div class="bar"><div><small>PINEVIEW CANCER CENTRE</small><h2>${driver ? "Driver" : "Rider"} pickup</h2></div><div class="connection"><b>${connected}</b><span id="time"></span></div></div>
+    ${driver ? '<p class="parkOnly">Parked use only · Put your phone away before moving.</p>' : ""}
     ${!stale && !restricted ? progress(s, matched) : ""}
     <div class="spread ${restricted || stale ? "compact" : ""}">
     <div class="controls">
@@ -255,10 +268,27 @@ function render() {
     ${waitForPin ? `<form id="verify"><input aria-label="Driver pairing number" id="digits" inputmode="numeric" pattern="[0-9]{6}" autocomplete="off" required maxlength="6" placeholder="6 digits"><button class="primary">Verify driver</button></form><p role="alert" id="pinError"></p>` : ""}
     ${restricted && !stale ? `<b id="pin">${s.challenge}</b>` : ""}
     ${!stale && !s.paired && !restricted ? `<div class="renew"><span id="linkClock"></span><button data-op="rotate" id="rotate">${waitForPin ? "Reject & replace" : expiredLink ? "New invitation" : "Replace link"}</button></div>` : ""}
-    ${!stale && s.online && mismatch ? `<button class="primary" id="match" data-op="door" data-door="${peer}">Switch to ${peer} · ${names[peer]}</button>` : ""}
-    ${op ? `<button class="primary" id="action" data-op="${op}">${label}</button>` : ""}
+    ${!stale && driver && s.online && mismatch ? `<button class="primary" id="match" data-op="door" data-door="${peer}">Switch to ${peer} · ${names[peer]}</button>` : ""}
+    ${op ? `<button class="primary" id="${op === "finish" ? "finish" : "action"}" data-op="${op}">${label}</button>` : ""}
     ${!blocked && !done && s.stage !== "waiting" ? '<div class="count"><p id="fresh"></p><button id="reset" data-op="reset">Cancel arrival</button></div>' : ""}
-    ${stale ? '<button data-op="poll" id="retry">Check connection</button>' : ""}
+    ${
+      stale
+        ? '<button data-op="poll" id="retry">Check connection</button><details class="fallback"><summary>Offline landmark guide</summary><p>Fictional map only. No current selections or arrival information.</p><ul>' +
+          Object.entries(names)
+            .map(
+              ([letter, name]) =>
+                "<li>" +
+                letter +
+                " · " +
+                name +
+                " · " +
+                stops[letter][2] +
+                "</li>",
+            )
+            .join("") +
+          "</ul></details>"
+        : ""
+    }
     </article>
     ${
       done || stale || restricted || waitForPin
@@ -282,7 +312,7 @@ function render() {
     ${!driver && s.paired && !done ? '<button data-op="rotate" id="replace">Remove driver & replace link</button>' : ""}</details>`
     }</aside>
     </div>
-    ${stale || restricted ? '<button data-op="leave">Leave this tab</button>' : '<button id="end" data-op="end">' + (done ? "Close room" : "End for both") + "</button>"}
+    ${stale || restricted ? '<button data-op="leave">Forget access on this tab</button>' : '<button id="end" data-op="end">' + (done ? "Delete room for both" : "End for both") + "</button>"}
     </section>`;
     if ($("#verify"))
       $("#verify").onsubmit = (e) => {
@@ -420,7 +450,10 @@ async function send(action, extra = {}) {
     const data = await response.json();
     failed = false;
     if (session !== original) return;
-    if (action === "end") return leave("Room closed for both people.");
+    if (action === "end")
+      return leave(
+        "Room ended. Shared pickup history deleted for both people.",
+      );
     if (action === "create" || action === "join") {
       session = { key: payload.key, role: data.role, id: data.id };
       starting = null;
@@ -428,7 +461,7 @@ async function send(action, extra = {}) {
       last = start;
       offline = !navigator.onLine;
       incoming = "";
-      deadline = start + data.remaining;
+      deadline = start + (data.recoveryFor ?? data.remaining);
       keep({ ...session, until: deadline });
       history.replaceState(null, "", "/");
       setTimeout(() => send("poll"), 0);
@@ -438,10 +471,10 @@ async function send(action, extra = {}) {
       if (
         !!data.challenge !== !!state?.challenge ||
         !deadline ||
-        start + data.remaining < deadline - 1000 ||
+        start + (data.recoveryFor ?? data.remaining) < deadline - 1000 ||
         !state
       ) {
-        deadline = start + data.remaining;
+        deadline = start + (data.recoveryFor ?? data.remaining);
         keep({ ...session, until: deadline });
       }
       state = data;
@@ -501,10 +534,25 @@ main.onclick = async (e) => {
       "Checking connection. Review the latest status before trying again.";
     return;
   }
+  if (op === "door") {
+    if (button.getAttribute("aria-pressed") === "true") return;
+    const active = ["parked", "ack"].includes(state.stage);
+    if (
+      (active || button.id === "match") &&
+      !confirm(
+        "Choose " +
+          names[button.dataset.door] +
+          "? " +
+          (active
+            ? "This cancels the arrival for both people. Check with each other before meeting."
+            : "This changes your selection only. Report arrival separately once parked there."),
+      )
+    )
+      return;
+  }
   if (
-    op === "door" &&
-    button.id === "match" &&
-    !confirm("Change your pickup to " + names[button.dataset.door] + "?")
+    op === "finish" &&
+    !confirm("Are you physically together? Confirm to finish this pickup.")
   )
     return;
   if (
@@ -536,16 +584,25 @@ main.onclick = async (e) => {
           "Clipboard unavailable. Select and copy the 32-character code.";
       }
     }
-  } else if (op === "leave")
-    leave("Left this tab. Room expires automatically.");
-  else if (
-    op === "end" &&
-    state?.stage !== "done" &&
-    !confirm("End this pickup for both people?")
-  )
-    return;
-  else if (op !== "door" || button.getAttribute("aria-pressed") !== "true")
+  } else if (op === "leave") {
+    if (
+      confirm(
+        "Forget this tab’s access? You may not be able to rejoin. This will not delete the shared room or its history.",
+      )
+    )
+      leave(
+        "Access removed on this tab only. The room remains until deletion or expiry.",
+      );
+  } else {
+    if (
+      op === "end" &&
+      !confirm(
+        "End this pickup and delete the shared timeline for both people? This cannot be undone.",
+      )
+    )
+      return;
     send(op, { door: button.dataset.door });
+  }
 };
 window.onoffline = () => {
   offline = true;

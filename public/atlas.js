@@ -62,7 +62,7 @@ function atlas(doors, role, enabled) {
              ? "#154c96"
              : "#243c54";
      return `<g ${enabled ? `class="mapPin" tabindex="0" role="button" aria-label="Choose entrance ${letter}, ${stops[letter][2]}" aria-pressed="${doors[role] === letter}" id="pin${letter}" data-door="${letter}" data-op="door"` : ""} transform="translate(${x} ${y})" text-anchor="middle" fill="white" font-weight="800">
- <circle class="target" r="37" fill="transparent"/>
+ <circle class="target" r="40" fill="transparent"/>
  ${caption ? `<circle class="halo" r="34" fill="${fill}" opacity=".18"/>` : ""}
  <circle r="23" fill="${fill}" stroke="white" stroke-width="4"/>
  <text y="8" font-size="23">${letter}</text>
@@ -109,8 +109,8 @@ function progress(s, matched) {
             ? 1
             : 0;
   return (
-    '<ol class="steps" aria-label="Pickup progress">' +
-    ["Door", "Parked", "Heading out", "Together"]
+    '<ol class="steps" aria-label="Pickup steps">' +
+    ["Match door", "Confirm stop", "Respond", "Finish"]
       .map(
         (label, i) =>
           `<li class="${index > i ? "passed" : ""}" ${index === i ? 'aria-current="step"' : ""}><b>${index > i ? "✓" : i + 1}</b>${label}</li>`,

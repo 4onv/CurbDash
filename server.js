@@ -11,7 +11,7 @@ const files = new Map(
     "offline.js": "text/javascript",
     "style.css": "text/css",
     "winter.svg": "image/svg+xml",
-    "CurbDash.png": "image/png",
+    "header.png": "image/png",
   }).map(([name, type]) => [
     name === "index.html" ? "/" : "/" + name,
     [type, readFileSync(new URL("./public/" + name, import.meta.url))],

@@ -224,6 +224,7 @@ test("a stolen invitation cannot see data, alter doors or delete a room; owner c
   assert.deepEqual(Object.keys(claim).sort(), [
     "challenge",
     "id",
+    "recoveryFor",
     "remaining",
     "role",
     "version",
@@ -363,4 +364,15 @@ test("simultaneous driver claims have one winner and no door data before approva
   });
   assert.equal(pending.pending, true);
   assert.equal(pending.challenge, undefined);
+});
+
+test("approval during a driver outage survives the shorter challenge deadline", (t) => {
+  const { call, rider, driver, invite, advance } = fixture(t);
+  const claim = call(driver, "join", { id: invite });
+  assert.ok(claim.recoveryFor > claim.remaining);
+  call(rider, "approve", { pin: claim.challenge, version: 1 });
+  advance(claim.remaining + 10);
+  assert.equal(call(driver, "poll").paired, true);
+  call(rider, "end", { version: 2 });
+  call(driver, "poll", {}, 410);
 });

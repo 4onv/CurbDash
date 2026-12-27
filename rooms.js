@@ -183,6 +183,9 @@ export function openRooms(file, now = Date.now) {
           id,
           challenge: r.pending.pin,
           remaining: r.pending.until - t,
+          // Approval may happen while this tab is offline. Keep the key
+          // recoverable through the room deadline, never the PIN itself.
+          recoveryFor: r.until - t,
           version: 0,
         },
       };

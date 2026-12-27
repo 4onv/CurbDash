@@ -1071,3 +1071,39 @@ footer {
     margin-top: 0;
   }
 }
+.parkOnly {
+  color: #fff;
+  background: var(--ink);
+  padding: 9px 15px;
+  font-weight: 650;
+  font-size: 0.88rem;
+  text-align: center;
+  margin-bottom: 16px;
+}
+.fallback {
+  margin-top: 12px;
+}
+.fallback li {
+  margin-block: 8px;
+}
+#error:not(:empty) {
+  margin: 8px auto 16px;
+  padding: 10px;
+  background: #fff1da;
+}
+@media (max-width: 800px) {
+  .parkOnly {
+    font-size: 0.82rem;
+    padding: 8px 10px;
+    margin-bottom: 12px;
+  }
+  .steps li {
+    font-size: clamp(0.61rem, 2.85vw, 0.74rem);
+  }
+  .mapPin text {
+    font-size: 26px;
+  }
+  .mapPin text:last-child:not(:only-of-type)[y="39"] {
+    font-size: 16px;
+  }
+}

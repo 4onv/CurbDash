@@ -1,4 +1,21 @@
-# Release review against 6f38162
+# Competition review against 40806e7
+
+A separate reviewer inspected the source and screenshots. A follow-up Chromium run used isolated rider and driver contexts to reproduce the risks and exercise the changes. This was an engineering review, without patient testing or external certification.
+
+| First-use problem | Change and regression |
+| --- | --- |
+| “Parked” and “Together” appeared as progress labels before either was true. Both people could try to follow each other to a different door. | Use action labels. Only the parked driver gets a one-tap matching shortcut. Both screens still have explicit doorway choices. Confirm a change that cancels an arrival. Browser tests check dismissal, acceptance and absence of a rider shortcut. |
+| Quick repeated Enter presses could reuse the same control for heading out and completion. | Separate the control identities and require explicit confirmation of the meeting. Repeat Enter, dismiss, then finish in the browser test. |
+| Opening a new link in an active tab could displace its own room. A driver approved during an outage could lose local access at the earlier PIN deadline. | Scrub new fragments without discarding an active session. Keep the local recovery deadline distinct from the server challenge deadline. Test same-tab navigation and reload in Chromium, then approval across the deadline using a deterministic server clock. |
+| Offline forgetting and server deletion looked similar. | Give each its own confirmation and result. Check the local credential disappears after forgetting. Check the remote screen closes after deletion, including a completed pickup. A disconnected peer learns of deletion on its next successful request. |
+
+## Visual review
+
+The original poster and two-column ticket still read clearly. The ambiguity was in the journey itself. The new progression uses verbs, the driver sees parked-only guidance above the stops, and the small-screen map gives letters and role labels more room. The text list remains usable without the drawing. A disconnected browser can open a list of the three landmarks with no location claim, selected entrance or stale arrival. A printable pass could outlive a door change, so there is no persistent copy of the room.
+
+[Current driver screen](driver.png) · [Mobile rider](rider.png) · [Timeline](timeline.png) · [Measurements](engineering.md#evidence)
+
+# Earlier release review against 6f38162
 
 ## The question a judge should ask
 
