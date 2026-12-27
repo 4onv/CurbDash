@@ -334,3 +334,377 @@ dialog::backdrop {
   height: 1px;
   overflow: hidden;
 }
+/* Station boards and wayfinding */
+.trip {
+  border-top: 2px solid #142e46;
+}
+.trip .bar {
+  margin: 17px 0;
+}
+.trip h2 {
+  margin: 0;
+  line-height: 1.2;
+}
+.connection {
+  display: grid;
+  text-align: right;
+  font-size: 0.9rem;
+}
+.connection span,
+figcaption {
+  color: #475e73;
+  font-size: 0.82rem;
+}
+.steps {
+  display: flex;
+  padding: 0;
+  margin: 0 0 22px;
+  list-style: none;
+}
+.steps li {
+  flex: 1;
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  color: #496078;
+  word-spacing: -0.06em;
+  font-size: 0.9rem;
+  font-weight: 650;
+}
+.steps b {
+  border-radius: 50%;
+  background: #e2eaf0;
+  width: 32px;
+  line-height: 32px;
+  text-align: center;
+  outline: 5px solid #f7fafc;
+}
+.steps li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  height: 4px;
+  background: #c5d3df;
+  top: 14px;
+  left: 50%;
+  width: 100%;
+  z-index: -1;
+}
+.steps .passed b,
+.steps li.passed::after {
+  background: #126658;
+  color: white;
+}
+.steps [aria-current] b {
+  background: var(--accent);
+  color: white;
+}
+.steps [aria-current] {
+  color: var(--accent);
+}
+.spread {
+  display: grid;
+  grid-template-columns: minmax(0, 46fr) minmax(0, 54fr);
+  gap: 32px;
+}
+.trip article {
+  padding: 24px;
+  margin: 0;
+  border-radius: 18px;
+  box-shadow: none;
+}
+.signal h1 {
+  letter-spacing: -0.045em;
+}
+figure {
+  margin: 0;
+}
+.atlas {
+  display: block;
+  width: 100%;
+  border-radius: 18px;
+}
+figcaption {
+  margin: 8px 0 16px;
+  text-align: center;
+}
+.choices {
+  margin: 18px 0 0;
+  padding: 0;
+}
+.choices h2 {
+  font-size: 1.12rem;
+}
+.choices button {
+  text-align: left;
+  background: white;
+  border: 1px solid #c3d1dc;
+  border-radius: 13px;
+  min-height: 64px;
+}
+.choices button[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.choices strong {
+  text-align: center;
+  font-size: 1.13rem;
+  flex-shrink: 0;
+}
+.choices [aria-pressed="true"] strong {
+  background: var(--accent);
+}
+.choices small {
+  display: block;
+  letter-spacing: 0;
+  font-size: 0.8rem;
+  font-weight: 450;
+}
+.choices div {
+  line-height: 1.25;
+}
+summary {
+  cursor: pointer;
+  min-height: 45px;
+  padding: 12px 0;
+  font-weight: 650;
+}
+#history {
+  border-block: 1px solid #bdcdd9;
+}
+#history ol {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 8px;
+  max-height: 205px;
+  overflow: auto;
+}
+#history li {
+  display: flex;
+  gap: 12px;
+  padding: 8px 0;
+  font-size: 0.9rem;
+  border-top: 1px solid #e0e8ee;
+}
+time,
+#time,
+#fresh {
+  font-variant-numeric: tabular-nums;
+}
+time {
+  color: #445c73;
+}
+#code {
+  font-size: 1rem;
+  letter-spacing: 0.05em;
+  overflow-wrap: anywhere;
+  margin: 0;
+}
+.count {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.count button {
+  padding: 10px;
+  font-size: 0.87rem;
+  background: white;
+}
+.reason {
+  margin-top: 12px;
+  font-weight: 650;
+}
+.trip > [data-op] {
+  margin-top: 16px;
+}
+@media (max-width: 800px) {
+  .spread {
+    display: block;
+  }
+  .trip article {
+    padding: 17px;
+  }
+  .trip .bar {
+    margin: 12px 0;
+  }
+  .trip .bar small {
+    font-size: 0.63rem;
+    letter-spacing: 0.04em;
+  }
+  .trip .bar h2 {
+    font-size: 1.18rem;
+  }
+  .connection,
+  .connection span {
+    font-size: 0.76rem;
+  }
+  .steps {
+    margin-bottom: 14px;
+  }
+  .steps li {
+    font-size: 0.73rem;
+    gap: 4px;
+  }
+  .signal h1 {
+    font-size: 1.5rem;
+  }
+  .signal p,
+  .choices p {
+    font-size: 0.9rem;
+  }
+  figure {
+    margin-top: 16px;
+  }
+  .choices {
+    margin-top: 14px;
+  }
+  .pair {
+    gap: 6px;
+  }
+}
+@media (max-width: 360px) {
+  .steps li {
+    font-size: 0.66rem;
+  }
+  .choices span {
+    font-size: 0.75rem;
+  }
+  .pair {
+    display: grid;
+  }
+  .pair > * {
+    width: 100%;
+  }
+  .pair {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  button,
+  a {
+    transition:
+      transform 0.15s,
+      background-color 0.2s;
+  }
+  button:active,
+  a:active {
+    transform: scale(0.975);
+  }
+  .halo {
+    animation: pulse 0.6s ease-out;
+  }
+  @keyframes pulse {
+    from {
+      r: 24;
+      opacity: 0.6;
+    }
+    to {
+      r: 34;
+      opacity: 0.18;
+    }
+  }
+}
+[hidden],
+.invited article:first-child {
+  display: none;
+}
+.invited {
+  max-width: 540px;
+  margin: 48px auto;
+}
+.invite-note {
+  margin: 16px 0;
+}
+.way {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.9rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  margin: 26px 0;
+}
+.way span {
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+}
+.way span::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border: 3px solid #184e62;
+  border-radius: 100%;
+  margin-right: 9px;
+}
+.way span:not(:last-child)::after {
+  content: "";
+  background: #97b5bf;
+  height: 2px;
+  width: clamp(16px, 10vw, 150px);
+  margin: 0 16px;
+}
+.start:not(.invited) {
+  border-block: 2px solid #17334b;
+  background: white;
+  gap: 0;
+}
+.start:not(.invited) article {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  margin: 0;
+}
+.start:not(.invited) article + article {
+  border-left: 1px dashed #91a6b7;
+}
+#status:focus {
+  outline: none;
+}
+#status:focus-visible {
+  outline: 2px solid #2868de;
+}
+@media (max-width: 800px) {
+  .start:not(.invited) article + article {
+    border-left: 0;
+    border-top: 1px dashed #91a6b7;
+  }
+  .way {
+    font-size: 0.73rem;
+    margin: 18px 0;
+  }
+  .way span::before {
+    width: 6px;
+    height: 6px;
+    border-width: 2px;
+    margin-right: 4px;
+  }
+  .way span:not(:last-child)::after {
+    width: 4vw;
+    margin: 0 5px;
+  }
+}
+@media (max-width: 355px) {
+  .way {
+    font-size: 0.66rem;
+  }
+  .way span:not(:last-child)::after {
+    width: 2vw;
+    margin: 0 4px;
+  }
+}
+.invited article h2 {
+  font-size: 1.55rem;
+}
+dialog {
+  max-height: 90dvh;
+  overflow-y: auto;
+}
+dialog form button {
+  position: sticky;
+  bottom: 0;
+}
+@media (max-width: 360px) {
+  #join button {
+    padding-inline: 13px;
+  }
+}

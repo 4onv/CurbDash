@@ -5,3 +5,4 @@ home*.png
 *.zip
 __pycache__/
 .DS_Store
+*.sqlite*

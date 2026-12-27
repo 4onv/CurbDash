@@ -1,5 +1,5 @@
 import { createServer } from "node:http";
-import { randomBytes } from "node:crypto";
+import { openRooms } from "./rooms.js";
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
@@ -7,6 +7,7 @@ const files = new Map(
   Object.entries({
     "index.html": "text/html",
     "app.js": "text/javascript",
+    "atlas.js": "text/javascript",
     "style.css": "text/css",
     "winter.svg": "image/svg+xml",
     "CurbDash.png": "image/png",
@@ -16,14 +17,19 @@ const files = new Map(
   ]),
 );
 
-export function makeServer(now = Date.now) {
-  const rooms = new Map();
-  const token = () => randomBytes(24).toString("hex");
-  function sweep() {
-    for (const [id, r] of rooms) if (now() >= r.until) rooms.delete(id);
-  }
-  const timer = setInterval(sweep, 5000);
+export function makeServer(now = Date.now, file = ":memory:", limit = 3000) {
+  const rooms = openRooms(file, now);
+  const timer = setInterval(() => {
+    try {
+      rooms.sweep();
+    } catch {
+      console.error("CurbDash retention sweep failed. Check database access.");
+    }
+    for (const [ip, bucket] of rates)
+      if (bucket.minute !== Math.floor(now() / 60000)) rates.delete(ip);
+  }, 5000);
   timer.unref();
+  const rates = new Map();
   const server = createServer(async (req, res) => {
     res.setHeader("Cache-Control", "no-store");
     res.setHeader(
@@ -48,108 +54,52 @@ export function makeServer(now = Date.now) {
       req.headers["sec-fetch-site"] === "cross-site"
     )
       return reply(404, {});
+    const ip = req.socket.remoteAddress;
+    const minute = Math.floor(now() / 60000);
+    const bucket = rates.get(ip) ?? { minute, n: 0, starts: 0 };
+    if (bucket.minute !== minute)
+      Object.assign(bucket, { minute, n: 0, starts: 0 });
+    if (rates.size >= 2048 && !rates.has(ip)) {
+      for (const [address, b] of rates)
+        if (b.minute !== minute) rates.delete(address);
+      if (rates.size >= 2048) return reply(429, {});
+    }
+    rates.set(ip, bucket);
+    if (++bucket.n > limit) return reply(429, {});
     let body = "";
     try {
-      for await (const part of req) {
-        body += part;
+      req.setEncoding("utf8");
+      for await (const chunk of req) {
+        body += chunk;
         if (body.length > 1024) return reply(413, {});
       }
-      const { action, id, key, version, door } = JSON.parse(body);
-      sweep();
-      const t = now();
-      if (action === "create") {
-        if (rooms.size >= 500) return reply(503, {});
-        let code;
-        do {
-          code = randomBytes(5).toString("hex").toUpperCase();
-        } while (rooms.has(code));
-        const rider = token();
-        rooms.set(code, {
-          rider,
-          driver: null,
-          until: t + 1200000,
-          seen: { rider: t, driver: 0 },
-          doors: { rider: null, driver: null },
-          stage: "waiting",
-          v: 0,
-          at: t,
-        });
-        return reply(200, { id: code, key: rider, role: "rider" });
-      }
-      const r = rooms.get(id);
-      if (!r) return reply(410, {});
-      if (action === "join") {
-        if (r.driver) return reply(409, {});
-        r.driver = token();
-        r.seen.driver = t;
-        r.v++;
-        return reply(200, { id, key: r.driver, role: "driver" });
-      }
-      const role =
-        key === r.rider ? "rider" : key && key === r.driver ? "driver" : null;
-      if (!role) return reply(403, {});
-      if (action === "end") {
-        rooms.delete(id);
-        return reply(200, {});
-      }
-      function set(stage) {
-        r.stage = stage;
-        r.at = t;
-        r.v++;
-      }
-      // Invalidate before renewing either heartbeat, even if both tabs slept.
-      const late = () => Object.values(r.seen).some((time) => t - time >= 8000);
-      if (
-        r.stage !== "waiting" &&
-        r.stage !== "done" &&
-        (late() || t - r.at >= 90000)
-      )
-        set("waiting");
-      r.seen[role] = t;
-      const online = !!r.driver && !late();
-      const match = r.doors.rider && r.doors.rider === r.doors.driver;
-      if (action !== "poll") {
-        if (version !== r.v || r.stage === "done") return reply(409, {});
-        if (action === "door" && ["A", "B", "C"].includes(door)) {
-          r.doors[role] = door;
-          set("waiting");
-        } else if (action === "reset") set("waiting");
-        else if (!match || !online) return reply(409, {});
-        else if (
-          role === "driver" &&
-          action === "park" &&
-          r.stage === "waiting"
-        )
-          set("parked");
-        else if (role === "rider" && action === "ack" && r.stage === "parked")
-          set("ack");
-        else if (role === "rider" && action === "finish" && r.stage === "ack")
-          set("done");
-        else return reply(409, {});
-      }
-      return reply(200, {
-        doors: r.doors,
-        stage: r.stage,
-        version: r.v,
-        paired: !!r.driver,
-        online,
-        remaining: r.until - t,
-        fresh: 90000 - (t - r.at),
-      });
-    } catch {
-      return reply(400, {});
+      const input = JSON.parse(body);
+      if (!input || typeof input.action !== "string") return reply(400, {});
+      if (["join", "create"].includes(input.action) && ++bucket.starts > 120)
+        return reply(429, {});
+      const result = rooms.request(input);
+      reply(result.status, result.data);
+    } catch (err) {
+      reply(err instanceof SyntaxError ? 400 : 503, {});
     }
   });
-  server.on("close", () => clearInterval(timer));
+  server.requestTimeout = 10000;
+  server.on("close", () => {
+    clearInterval(timer);
+    rooms.close();
+  });
   return server;
 }
 if (
   process.argv[1] &&
   import.meta.url === pathToFileURL(process.argv[1]).href
 ) {
+  process.umask(0o077);
   const host = process.env.HOST || "127.0.0.1";
   const port = Number(process.env.PORT || 3217);
-  makeServer().listen(port, host, () =>
-    console.log("CurbDash at http://" + host + ":" + port),
+  makeServer(Date.now, process.env.CURBDASH_DB || "curbdash.sqlite").listen(
+    port,
+    host,
+    () => console.log("CurbDash at http://" + host + ":" + port),
   );
 }
